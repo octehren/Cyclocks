@@ -206,12 +206,12 @@ class TimerEngine {
       
       if (soundDef.type == SoundType.loop) {
         // For Fuse/Loops: Set to loop and play
-        await _audioPlayer.player.setReleaseMode(ReleaseMode.loop);
+        //await _audioPlayer.setReleaseMode(ReleaseMode.loop);
         await _audioPlayer.playSound(soundDef.fileName, loop: true);
         _currentlyPlayingLoop = soundDef.fileName;
       } else {
         // For Triggers: Set to stop (play once) and play
-        await _audioPlayer.player.setReleaseMode(ReleaseMode.stop);
+        //await _audioPlayer.player.setReleaseMode(ReleaseMode.stop);
         await _audioPlayer.playSound(soundDef.fileName, loop: false);
         _currentlyPlayingLoop = null;
       }

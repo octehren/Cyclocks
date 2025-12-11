@@ -120,14 +120,14 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       await _audioPlayer.stop();
       _playingSoundFile = _fuseSound;
 
-      final sound = SoundHelper.getByFileName(_fuseSound);
+      //final sound = SoundHelper.getByFileName(_fuseSound);
       // Fuses typically loop, so check metadata
-      if (sound?.type == SoundType.loop) {
-        await _audioPlayer.player.setReleaseMode(ReleaseMode.loop);
-      } else {
-        await _audioPlayer.player.setReleaseMode(ReleaseMode.stop);
-      }
-      await _audioPlayer.player.play(AssetSource('sounds/$_fuseSound'));
+      // if (sound?.type == SoundType.loop) {
+      //   await _audioPlayer.player.setReleaseMode(ReleaseMode.loop);
+      // } else {
+      //   await _audioPlayer.player.setReleaseMode(ReleaseMode.stop);
+      // }
+      await _audioPlayer.playSound(_fuseSound, loop: true);
     }
   }
 
@@ -136,8 +136,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
     try {
       await _audioPlayer.stop();
       _playingSoundFile = fileName; 
-      await _audioPlayer.player.setReleaseMode(ReleaseMode.stop); // Triggers play once
-      await _audioPlayer.player.play(AssetSource('sounds/$fileName'));
+      await _audioPlayer.stop(); // Triggers play once
+      await _audioPlayer.playSound(fileName, loop: false);
     } catch (e) {
       debugPrint("Error playing sound preview: $e");
     }
