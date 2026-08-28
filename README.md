@@ -3,12 +3,17 @@
 A new Flutter project.
 
 Reset DB:
+
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
+
 ## PLUGINS (In Systems)
+
 - Play audio on Linux, needs GStreamer plugins.
-Examples: 
+
+Examples:
+
 ```bash
 # Debian-based:
 sudo apt-get update
@@ -36,7 +41,25 @@ sudo dnf install \
 # Arch
 sudo pacman -S gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav
 ```
-## SUMARRY OF CHANGES
+
+### Linux Install
+
+```bash
+Linux Install:
+```bash
+# For linux, use release build, run with 'flutter run -d linux' when debugging;
+# Should output to build/linux/x64/release/bundle/<cyclocks_dir>
+flutter build linux --release
+# Copy cyclocks's build directory to /opt:
+sudo rm -rf /opt/cyclocks/ && sudo cp -r build/linux/x64/release/bundle/ /opt/cyclocks
+# Create symbolic link to binary & add it to default binary paths:
+sudo rm /usr/bin/cyclocks && sudo ln -s /opt/cyclocks/cyclocks /usr/bin/cyclocks
+# If needed, create a cyclocks .desktop file to add to launchers & etc:
+touch cyclocks.desktop
+```
+
+## SUMMARY OF CHANGES
+
 - 04-Cyclock-Settings-Implementation
   Further customize cyclocks with settings,like:
   - Focus mode (only shows timer running, no description)
@@ -72,4 +95,4 @@ sudo pacman -S gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-p
         Added UI controls for Cycle properties (Background Color, Repeat Count).
     Running Screen (presentation/screens/cyclock_running_screen.dart):
         Added logic to flatten the hierarchical database structure into a linear list of timers for the TimerEngine to execute.
-        It calculates the sequence: (Cycle 1 Timers * Cycle 1 Repeat) + (Cycle 2 Timers * Cycle 2 Repeat)...
+        It calculates the sequence: (Cycle 1 Timers *Cycle 1 Repeat) + (Cycle 2 Timers* Cycle 2 Repeat)...
