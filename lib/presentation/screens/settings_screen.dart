@@ -4,6 +4,8 @@ import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:cyclocks/presentation/screens/instructions_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
+import 'package:cyclocks/providers/desktop_notification_permission_controller.dart';
+import 'package:cyclocks/providers/desktop_notification_settings_controller.dart';
 import 'package:cyclocks/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -16,9 +18,11 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final permissions = context.read<AndroidPermissionController>();
+    final androidPermissions = context.read<AndroidPermissionController>();
+    final desktopPermissions = context
+        .read<DesktopNotificationPermissionController>();
 
-    if (!permissions.isSupported) {
+    if (!androidPermissions.isSupported && !desktopPermissions.isSupported) {
       return Scaffold(
         appBar: AppBar(title: const Text('Settings')),
         body: _GeneralSettings(database: database, settings: settings),
@@ -26,17 +30,24 @@ class SettingsScreen extends StatelessWidget {
     }
 
     return DefaultTabController(
-      length: 2,
+      length: desktopPermissions.isSupported ? 3 : 2,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Settings'),
           bottom: TabBar(
             onTap: (index) {
-              if (index == 1) unawaited(permissions.refresh());
+              if (index != 1) return;
+              if (androidPermissions.isSupported) {
+                unawaited(androidPermissions.refresh());
+              } else {
+                unawaited(desktopPermissions.refresh());
+              }
             },
-            tabs: const [
-              Tab(text: 'General'),
-              Tab(text: 'Permissions'),
+            tabs: [
+              const Tab(text: 'General'),
+              const Tab(text: 'Permissions'),
+              if (desktopPermissions.isSupported)
+                const Tab(text: 'Notifications'),
             ],
           ),
         ),
@@ -44,7 +55,12 @@ class SettingsScreen extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           children: [
             _GeneralSettings(database: database, settings: settings),
-            const _AndroidPermissionsTab(),
+            if (androidPermissions.isSupported)
+              const _AndroidPermissionsTab()
+            else
+              const _DesktopPermissionsTab(),
+            if (desktopPermissions.isSupported)
+              const _DesktopNotificationsTab(),
           ],
         ),
       ),
@@ -270,6 +286,162 @@ class _AndroidPermissionsTab extends StatelessWidget {
   }
 }
 
+class _DesktopPermissionsTab extends StatelessWidget {
+  const _DesktopPermissionsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<DesktopNotificationPermissionController>(
+      builder: (context, permissions, _) {
+        final platformName = permissions.platformName ?? 'Desktop';
+        final systemManaged = permissions.systemManaged;
+        return ListView(
+          key: const Key('desktopPermissionsTab'),
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Cyclocks checks $platformName visual-notification '
+                    'availability when the app starts and whenever this tab '
+                    'is opened.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('refreshDesktopPermissions'),
+                  tooltip: 'Refresh permissions',
+                  onPressed: permissions.isRefreshing
+                      ? null
+                      : () => unawaited(permissions.refresh()),
+                  icon: permissions.isRefreshing
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _PermissionCard(
+              statusKey: const Key('desktopNotificationPermissionStatus'),
+              manageKey: const Key('requestDesktopNotificationPermission'),
+              icon: Icons.notifications_active_outlined,
+              title: 'Visual notifications',
+              granted: permissions.notificationsAllowed,
+              grantedLabel: systemManaged ? 'Available' : null,
+              deniedLabel: systemManaged ? 'Unavailable' : null,
+              explanation:
+                  'Shows the Cyclock name, current step name, and step '
+                  'position (for example, 1 out of 6) when each step starts. '
+                  '${_desktopPermissionExplanation(platformName)}',
+              manageLabel: 'Request permission',
+              onManage: permissions.canRequestPermission
+                  ? () => unawaited(permissions.requestPermission())
+                  : null,
+            ),
+            if (permissions.lastError != null)
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'Could not refresh $platformName notification access. '
+                    'Try again.\n${permissions.lastError}',
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _desktopPermissionExplanation(String platformName) {
+    return switch (platformName) {
+      'macOS' =>
+        'macOS requires notification alert permission; Cyclocks only posts '
+            'when that permission is enabled.',
+      'Linux' =>
+        'Linux has no app-level notification prompt, so availability depends '
+            'on the desktop notification server and its body-text support.',
+      'Windows' =>
+        'Windows has no app-level notification prompt; system notification '
+            'and Focus settings decide whether submitted toasts appear.',
+      _ => 'Your desktop environment decides whether notifications appear.',
+    };
+  }
+}
+
+class _DesktopNotificationsTab extends StatelessWidget {
+  const _DesktopNotificationsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<DesktopNotificationSettingsController>(
+      builder: (context, notifications, _) => ListView(
+        key: const Key('desktopNotificationsTab'),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Choose which desktop visual notifications Cyclocks sends. '
+            'Delivery still depends on the access shown in the Permissions '
+            'tab and on system notification settings.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: SwitchListTile(
+              key: const Key('desktopStepChangeNotifications'),
+              secondary: const Icon(Icons.format_list_numbered),
+              title: const Text('Step changes'),
+              subtitle: const Text(
+                'Show the Cyclock name, current step, and position whenever '
+                'a new step starts.',
+              ),
+              value: notifications.stepChangesEnabled,
+              onChanged: notifications.isLoading
+                  ? null
+                  : (enabled) =>
+                        unawaited(notifications.setStepChangesEnabled(enabled)),
+            ),
+          ),
+          Card(
+            child: SwitchListTile(
+              key: const Key('desktopCyclockCompletionNotifications'),
+              secondary: const Icon(Icons.task_alt),
+              title: const Text('Cyclock completion'),
+              subtitle: const Text(
+                'Show a final notification when every step in the Cyclock '
+                'has finished.',
+              ),
+              value: notifications.cyclockCompletionEnabled,
+              onChanged: notifications.isLoading
+                  ? null
+                  : (enabled) => unawaited(
+                      notifications.setCyclockCompletionEnabled(enabled),
+                    ),
+            ),
+          ),
+          if (notifications.lastError != null)
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Could not save desktop notification preferences. '
+                  'Try again.\n${notifications.lastError}',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PermissionCard extends StatelessWidget {
   const _PermissionCard({
     required this.statusKey,
@@ -279,6 +451,8 @@ class _PermissionCard extends StatelessWidget {
     required this.explanation,
     this.manageKey,
     this.grantedLabel,
+    this.deniedLabel,
+    this.manageLabel = 'Manage permission',
     this.onManage,
   });
 
@@ -288,6 +462,8 @@ class _PermissionCard extends StatelessWidget {
   final String title;
   final bool? granted;
   final String? grantedLabel;
+  final String? deniedLabel;
+  final String manageLabel;
   final String explanation;
   final VoidCallback? onManage;
 
@@ -296,7 +472,7 @@ class _PermissionCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final status = switch (granted) {
       true => grantedLabel ?? 'Granted',
-      false => 'Not granted',
+      false => deniedLabel ?? 'Not granted',
       null => 'Checking…',
     };
     final statusColor = switch (granted) {
@@ -345,7 +521,7 @@ class _PermissionCard extends StatelessWidget {
                         key: manageKey,
                         onPressed: onManage,
                         icon: const Icon(Icons.open_in_new, size: 18),
-                        label: const Text('Manage permission'),
+                        label: Text(manageLabel),
                       ),
                     ),
                   ],

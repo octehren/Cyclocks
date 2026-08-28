@@ -256,6 +256,9 @@ class TimerEngine implements CyclockTimerEngine {
       _notifications.showActiveCyclock(
         cyclockName: _cyclockName,
         stageName: _stages[_currentStageIndex].name,
+        stageIndex: _currentStageIndex,
+        stageCount: _stages.length,
+        cycleIndex: _currentCycle,
         remainingSeconds: _remainingSeconds,
         stageEndTime: stageEndTime,
         isPaused: _isPaused,
@@ -339,6 +342,12 @@ class TimerEngine implements CyclockTimerEngine {
       _notifyRunningStateChanged();
       _runNotificationTask(_notifications.cancelStageEnd());
       _runNotificationTask(_notifications.stopActiveCyclock());
+      _runNotificationTask(
+        _notifications.showCyclockComplete(
+          cyclockName: _cyclockName,
+          stageCount: _stages.length,
+        ),
+      );
       onAllCyclesComplete?.call();
     } else {
       _currentStageIndex = 0;

@@ -63,7 +63,7 @@ Flutter application without verifying the other platform implementations.
 - Android floating controls depend on `SYSTEM_ALERT_WINDOW`, lifecycle state,
   the native method channel, and the nullable Drift setting
   `android_overlay_permission_request_accepted`. Other platforms must not show
-  the Android overlay prompt or Permissions settings tab.
+  the Android overlay prompt or Android overlay permission cards.
 - Android timer audio uses the alarm/sonification audio route. Linux audio uses
   the documented GStreamer and PulseAudio/PipeWire setup. Do not assume audio
   routing fixes apply across platforms.
@@ -77,6 +77,20 @@ Flutter application without verifying the other platform implementations.
 - Desktop keyboard shortcuts and window behavior must remain gated to desktop
   platforms; mobile lifecycle and permission flows must remain gated to their
   supported mobile platform.
+- Desktop visual step notifications are supported on Linux, macOS, and Windows
+  and show the Cyclock name, step name, and one-based step position. They are
+  immediate step-transition notifications, not Android foreground-service
+  controls or mobile scheduled stage-end alarms, and must not be emitted once
+  per timer tick.
+- Desktop notification availability is platform-specific: macOS has a runtime
+  alert permission, Linux exposes notification-server capabilities without an
+  app-level permission prompt, and Windows applies system notification and
+  Focus settings without an app-level runtime permission. Keep the desktop
+  Permissions tab and its status language aligned with those distinct models.
+- Desktop notification-type preferences are persisted independently for step
+  changes and Cyclock completion. The Notifications settings tab is desktop
+  only; Android foreground controls and mobile stage-alert behavior must not be
+  gated by these desktop preferences.
 
 Before refactoring or creating features and tests, explicitly check platform
 scope, preserve platform guards, and cover both the affected platform behavior

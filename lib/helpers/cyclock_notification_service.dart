@@ -8,6 +8,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 const int cyclockStageEndNotificationId = 0;
 const int activeCyclockNotificationId = 1001;
+const int desktopCyclockStepNotificationId = 1002;
+const int desktopCyclockCompleteNotificationId = 1003;
 const String cyclockSmallIconResource = 'small_icon';
 const String activeCyclockNotificationChannelId =
     'active_cyclock_status_channel';
@@ -36,6 +38,39 @@ String formatNotificationDuration(int totalSeconds) {
 
   if (hours == 0) return '$minuteText:$secondText';
   return '${hours.toString().padLeft(2, '0')}:$minuteText:$secondText';
+}
+
+String desktopCyclockNotificationBody({
+  required String stageName,
+  required int stageIndex,
+  required int stageCount,
+}) {
+  final safeCount = stageCount < 1 ? 1 : stageCount;
+  final safeIndex = (stageIndex + 1).clamp(1, safeCount);
+  return '$stageName · $safeIndex out of $safeCount';
+}
+
+String desktopCyclockCompleteNotificationBody(int stageCount) {
+  final safeCount = stageCount < 0 ? 0 : stageCount;
+  final stepLabel = safeCount == 1 ? 'step' : 'steps';
+  return 'Cyclock complete · $safeCount $stepLabel finished';
+}
+
+NotificationDetails desktopCyclockNotificationDetails() {
+  return NotificationDetails(
+    macOS: const DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: false,
+      threadIdentifier: 'active_cyclock_step',
+    ),
+    linux: const LinuxNotificationDetails(suppressSound: true, transient: true),
+    windows: WindowsNotificationDetails(
+      audio: WindowsNotificationAudio.silent(),
+      duration: WindowsNotificationDuration.short,
+    ),
+  );
 }
 
 AndroidNotificationDetails activeCyclockNotificationDetails({
@@ -84,12 +119,20 @@ abstract interface class CyclockNotifications {
   Future<void> showActiveCyclock({
     required String cyclockName,
     required String stageName,
+    required int stageIndex,
+    required int stageCount,
+    required int cycleIndex,
     required int remainingSeconds,
     required DateTime stageEndTime,
     required bool isPaused,
   });
 
   Future<void> stopActiveCyclock();
+
+  Future<void> showCyclockComplete({
+    required String cyclockName,
+    required int stageCount,
+  });
 
   Future<void> scheduleStageEnd({
     required int secondsFromNow,
@@ -99,10 +142,18 @@ abstract interface class CyclockNotifications {
   Future<void> cancelStageEnd();
 }
 
+abstract interface class DesktopNotificationTypeConfigurator {
+  void configureDesktopNotificationTypes({
+    required bool stepChangesEnabled,
+    required bool cyclockCompletionEnabled,
+  });
+}
+
 final CyclockNotificationService cyclockNotificationService =
     CyclockNotificationService();
 
-class CyclockNotificationService implements CyclockNotifications {
+class CyclockNotificationService
+    implements CyclockNotifications, DesktopNotificationTypeConfigurator {
   CyclockNotificationService({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
@@ -113,6 +164,10 @@ class CyclockNotificationService implements CyclockNotifications {
   ReceivePort? _actionPort;
   StreamSubscription<dynamic>? _actionPortSubscription;
   bool _permissionRequested = false;
+  bool _initializationSucceeded = false;
+  String? _lastDesktopStepKey;
+  bool _desktopStepChangesEnabled = true;
+  bool _desktopCyclockCompletionEnabled = true;
 
   @override
   Stream<CyclockNotificationAction> get actions => _actions.stream;
@@ -129,19 +184,35 @@ class CyclockNotificationService implements CyclockNotifications {
     const linux = LinuxInitializationSettings(
       defaultActionName: 'Open notification',
     );
+    const windows = WindowsInitializationSettings(
+      appName: 'Cyclocks',
+      appUserModelId: 'Cyclocks.Cyclocks.Desktop.1',
+      guid: '4f4b9f7e-4d44-4ebc-bc28-9782f850c191',
+    );
     const settings = InitializationSettings(
       android: android,
       iOS: darwin,
       macOS: darwin,
       linux: linux,
+      windows: windows,
     );
 
-    await _plugin.initialize(
-      settings,
-      onDidReceiveNotificationResponse: _forwardNotificationAction,
-      onDidReceiveBackgroundNotificationResponse:
-          cyclockNotificationActionBackground,
-    );
+    try {
+      final initialized = await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: _forwardNotificationAction,
+        onDidReceiveBackgroundNotificationResponse:
+            cyclockNotificationActionBackground,
+      );
+      // On macOS, a false result reports denied notification authorization;
+      // the native backend itself is still initialized and can be used after
+      // the user grants permission later.
+      _initializationSucceeded = _isMacOS || (initialized ?? false);
+    } catch (error) {
+      if (!_isDesktop) rethrow;
+      _initializationSucceeded = false;
+      debugPrint('Desktop notification initialization error: $error');
+    }
   }
 
   void _registerNotificationActionPort() {
@@ -174,10 +245,25 @@ class CyclockNotificationService implements CyclockNotifications {
   Future<void> showActiveCyclock({
     required String cyclockName,
     required String stageName,
+    required int stageIndex,
+    required int stageCount,
+    required int cycleIndex,
     required int remainingSeconds,
     required DateTime stageEndTime,
     required bool isPaused,
   }) async {
+    if (_isDesktop) {
+      if (!_desktopStepChangesEnabled) return;
+      await _showDesktopCyclockStep(
+        cyclockName: cyclockName,
+        stageName: stageName,
+        stageIndex: stageIndex,
+        stageCount: stageCount,
+        cycleIndex: cycleIndex,
+      );
+      return;
+    }
+
     if (!_isAndroid) return;
     await _requestAndroidPermissionOnce();
 
@@ -202,10 +288,46 @@ class CyclockNotificationService implements CyclockNotifications {
   }
 
   @override
+  Future<void> showCyclockComplete({
+    required String cyclockName,
+    required int stageCount,
+  }) async {
+    if (!_isDesktop ||
+        !_desktopCyclockCompletionEnabled ||
+        !await areDesktopVisualNotificationsAvailable()) {
+      return;
+    }
+
+    await _plugin.show(
+      desktopCyclockCompleteNotificationId,
+      cyclockName,
+      desktopCyclockCompleteNotificationBody(stageCount),
+      desktopCyclockNotificationDetails(),
+      payload: 'cyclock_complete',
+    );
+  }
+
+  @override
+  void configureDesktopNotificationTypes({
+    required bool stepChangesEnabled,
+    required bool cyclockCompletionEnabled,
+  }) {
+    _desktopStepChangesEnabled = stepChangesEnabled;
+    _desktopCyclockCompletionEnabled = cyclockCompletionEnabled;
+  }
+
+  @override
   Future<void> stopActiveCyclock() async {
-    if (!_isAndroid) return;
-    await _androidPlugin?.stopForegroundService();
-    await _plugin.cancel(activeCyclockNotificationId);
+    if (_isAndroid) {
+      await _androidPlugin?.stopForegroundService();
+      await _plugin.cancel(activeCyclockNotificationId);
+      return;
+    }
+
+    if (_isDesktop) {
+      _lastDesktopStepKey = null;
+      await _plugin.cancel(desktopCyclockStepNotificationId);
+    }
   }
 
   @override
@@ -213,7 +335,9 @@ class CyclockNotificationService implements CyclockNotifications {
     required int secondsFromNow,
     required String nextUp,
   }) async {
-    if (secondsFromNow <= 0) return;
+    // Desktop delivery is driven by the user-configurable immediate step and
+    // completion types. Keep scheduled stage-end alarms scoped to mobile.
+    if (_isDesktop || secondsFromNow <= 0) return;
 
     await _plugin.zonedSchedule(
       cyclockStageEndNotificationId,
@@ -237,8 +361,6 @@ class CyclockNotificationService implements CyclockNotifications {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
     );
   }
 
@@ -257,12 +379,97 @@ class CyclockNotificationService implements CyclockNotifications {
     return await _androidPlugin?.canScheduleExactNotifications() ?? false;
   }
 
+  bool get isDesktopPlatform => _isDesktop;
+
+  String? get desktopPlatformName => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS when !kIsWeb => 'macOS',
+    TargetPlatform.linux when !kIsWeb => 'Linux',
+    TargetPlatform.windows when !kIsWeb => 'Windows',
+    _ => null,
+  };
+
+  bool get canRequestDesktopNotificationPermission => _isMacOS;
+
+  Future<bool> areDesktopVisualNotificationsAvailable() async {
+    if (!_isDesktop || !_initializationSucceeded) return false;
+
+    if (_isMacOS) {
+      final permissions = await _macOSPlugin?.checkPermissions();
+      return permissions?.isEnabled == true &&
+          permissions?.isAlertEnabled == true;
+    }
+
+    if (_isLinux) {
+      final capabilities = await _linuxPlugin?.getCapabilities();
+      return capabilities?.body == true;
+    }
+
+    // Windows has no per-app runtime notification permission. A successful
+    // initialization means Cyclocks can submit a toast; Windows still applies
+    // the user's system notification and Focus settings when displaying it.
+    return _isWindows;
+  }
+
+  Future<bool> requestDesktopNotificationPermission() async {
+    if (!_isMacOS) return areDesktopVisualNotificationsAvailable();
+    await _macOSPlugin?.requestPermissions(alert: true);
+    return areDesktopVisualNotificationsAvailable();
+  }
+
+  Future<void> _showDesktopCyclockStep({
+    required String cyclockName,
+    required String stageName,
+    required int stageIndex,
+    required int stageCount,
+    required int cycleIndex,
+  }) async {
+    final stepKey =
+        '$cyclockName\u0000$stageName\u0000$stageIndex\u0000$stageCount'
+        '\u0000$cycleIndex';
+    if (_lastDesktopStepKey == stepKey ||
+        !await areDesktopVisualNotificationsAvailable()) {
+      return;
+    }
+
+    await _plugin.show(
+      desktopCyclockStepNotificationId,
+      cyclockName,
+      desktopCyclockNotificationBody(
+        stageName: stageName,
+        stageIndex: stageIndex,
+        stageCount: stageCount,
+      ),
+      desktopCyclockNotificationDetails(),
+      payload: 'active_cyclock_step',
+    );
+    _lastDesktopStepKey = stepKey;
+  }
+
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  bool get _isMacOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+
+  bool get _isLinux => !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
+
+  bool get _isWindows =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+  bool get _isDesktop => _isMacOS || _isLinux || _isWindows;
 
   AndroidFlutterLocalNotificationsPlugin? get _androidPlugin => _plugin
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  MacOSFlutterLocalNotificationsPlugin? get _macOSPlugin => _plugin
+      .resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin
+      >();
+
+  LinuxFlutterLocalNotificationsPlugin? get _linuxPlugin => _plugin
+      .resolvePlatformSpecificImplementation<
+        LinuxFlutterLocalNotificationsPlugin
       >();
 
   // Retained for the lifetime of the app. This method is useful for tests and

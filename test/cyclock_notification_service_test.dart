@@ -1,9 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -80,6 +81,104 @@ void main() {
       expect(formatNotificationDuration(65), '01:05');
       expect(formatNotificationDuration(3661), '01:01:01');
     });
+
+    test('formats desktop step notifications with position and no sound', () {
+      expect(
+        desktopCyclockNotificationBody(
+          stageName: 'Focus',
+          stageIndex: 0,
+          stageCount: 6,
+        ),
+        'Focus · 1 out of 6',
+      );
+      expect(desktopCyclockCompleteNotificationBody(1), contains('1 step '));
+      expect(desktopCyclockCompleteNotificationBody(6), contains('6 steps '));
+
+      final details = desktopCyclockNotificationDetails();
+      expect(details.macOS?.presentAlert, isTrue);
+      expect(details.macOS?.presentBanner, isTrue);
+      expect(details.macOS?.presentList, isTrue);
+      expect(details.macOS?.presentSound, isFalse);
+      expect(details.linux?.suppressSound, isTrue);
+      expect(details.linux?.transient, isTrue);
+      expect(details.windows?.audio?.isSilent, isTrue);
+    });
+  });
+
+  test('macOS posts once per allowed Cyclock step transition', () async {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final calls = <MethodCall>[];
+    var alertsAllowed = true;
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    MacOSFlutterLocalNotificationsPlugin.registerWith();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            // macOS reports the authorization result here, not whether its
+            // notification backend was initialized.
+            'initialize' => false,
+            'checkPermissions' => <String, bool>{
+              'isEnabled': alertsAllowed,
+              'isAlertEnabled': alertsAllowed,
+            },
+            _ => null,
+          };
+        });
+    final service = CyclockNotificationService();
+    addTearDown(() async {
+      await service.closeActionPort();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await service.initialize();
+
+    Future<void> showStep(int stageIndex, String stageName) {
+      return service.showActiveCyclock(
+        cyclockName: 'Writing',
+        stageName: stageName,
+        stageIndex: stageIndex,
+        stageCount: 6,
+        cycleIndex: 0,
+        remainingSeconds: 30,
+        stageEndTime: DateTime(2026),
+        isPaused: false,
+      );
+    }
+
+    await service.scheduleStageEnd(secondsFromNow: 30, nextUp: 'Focus');
+    await showStep(0, 'Warm up');
+    await showStep(0, 'Warm up');
+    await showStep(1, 'Focus');
+    alertsAllowed = false;
+    await showStep(2, 'Rest');
+    alertsAllowed = true;
+    service.configureDesktopNotificationTypes(
+      stepChangesEnabled: false,
+      cyclockCompletionEnabled: true,
+    );
+    await showStep(3, 'Review');
+    await service.showCyclockComplete(cyclockName: 'Writing', stageCount: 6);
+    service.configureDesktopNotificationTypes(
+      stepChangesEnabled: false,
+      cyclockCompletionEnabled: false,
+    );
+    await service.showCyclockComplete(cyclockName: 'Writing', stageCount: 6);
+
+    final showCalls = calls.where((call) => call.method == 'show').toList();
+    expect(calls.where((call) => call.method == 'zonedSchedule'), isEmpty);
+    expect(showCalls, hasLength(3));
+    expect(showCalls.first.arguments, containsPair('title', 'Writing'));
+    expect(
+      showCalls.first.arguments,
+      containsPair('body', 'Warm up · 1 out of 6'),
+    );
+    expect(showCalls[1].arguments, containsPair('body', 'Focus · 2 out of 6'));
+    expect(
+      showCalls.last.arguments,
+      containsPair('body', 'Cyclock complete · 6 steps finished'),
+    );
   });
 
   test('Android registers notification actions and the foreground service', () {

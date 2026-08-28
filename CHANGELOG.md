@@ -1,5 +1,14 @@
 # Changelog
 
+## Desktop notifications and settings — 2026-08-28 20:54
+
+Linux, macOS, and Windows now show a silent visual notification when each
+Cyclock step starts, containing the Cyclock name, step name, and position in the
+sequence. Desktop Settings now includes a platform-aware Permissions tab that
+reports macOS authorization or Linux/Windows system-managed availability, plus
+a Notifications tab for independently enabling step-change and Cyclock-
+completion notifications.
+
 ## Persist edited Cyclocks into future sessions — 2026-08-28 16:47
 
 Opening a previously prepared but stopped Cyclock now reloads its saved name,
