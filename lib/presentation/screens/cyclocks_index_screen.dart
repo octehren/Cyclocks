@@ -3,54 +3,61 @@ import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
 import 'package:cyclocks/presentation/screens/settings_screen.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
+import 'package:cyclocks/helpers/cyclock_navigation.dart';
 
 class CyclocksIndexScreen extends StatefulWidget {
   final AppDatabase database;
-  
+
   const CyclocksIndexScreen({super.key, required this.database});
-  
+
   @override
   State<CyclocksIndexScreen> createState() => _CyclocksIndexScreenState();
 }
 
 class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
   List<Cyclock> _cyclocks = [];
-  Map<int, List<Color>> _cyclockColors = {}; // Maps Cyclock ID to [MainColor, SecondaryColor]
-  
+  Map<int, List<Color>> _cyclockColors =
+      {}; // Maps Cyclock ID to [MainColor, SecondaryColor]
+
   @override
   void initState() {
     super.initState();
     _loadCyclocks();
   }
-  
+
   Future<void> _loadCyclocks() async {
     final cyclocks = await widget.database.cyclocksDao.getAllCyclocks();
-    
+
     // Calculate color stats for each cyclock
     final Map<int, List<Color>> colorStats = {};
-    
+
     for (var cyclock in cyclocks) {
-      final cycles = await widget.database.cyclesDao.getCyclesForCyclock(cyclock.id);
+      final cycles = await widget.database.cyclesDao.getCyclesForCyclock(
+        cyclock.id,
+      );
       final Map<String, int> colorCounts = {};
-      
+
       for (var cycle in cycles) {
         // Count cycle background color
-        colorCounts[cycle.backgroundColor] = (colorCounts[cycle.backgroundColor] ?? 0) + 1;
-        
+        colorCounts[cycle.backgroundColor] =
+            (colorCounts[cycle.backgroundColor] ?? 0) + 1;
+
         // Count stage colors
-        final stages = await widget.database.timerStagesDao.getStagesForCycle(cycle.id);
+        final stages = await widget.database.timerStagesDao.getStagesForCycle(
+          cycle.id,
+        );
         for (var stage in stages) {
           colorCounts[stage.color] = (colorCounts[stage.color] ?? 0) + 1;
         }
       }
-      
+
       // Sort colors by frequency
       var sortedEntries = colorCounts.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value)); // Descending order
-        
+
       Color mainColor;
       Color secondaryColor;
-      
+
       if (sortedEntries.isEmpty) {
         mainColor = Colors.grey;
         secondaryColor = Colors.blueGrey;
@@ -60,10 +67,10 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
           secondaryColor = _parseColor(sortedEntries[1].key);
         } else {
           // If only one color is used, derive a lighter/darker shade or use white
-          secondaryColor = Colors.white.withOpacity(0.5); 
+          secondaryColor = Colors.white.withOpacity(0.5);
         }
       }
-      
+
       colorStats[cyclock.id] = [mainColor, secondaryColor];
     }
 
@@ -77,23 +84,34 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
 
   Color _parseColor(String colorString) {
     switch (colorString.toLowerCase()) {
-      case 'red': return Colors.red;
-      case 'green': return Colors.green;
-      case 'blue': return Colors.blue;
-      case 'pink': return Colors.pink;
-      case 'grey': return Colors.grey;
-      case 'orange': return Colors.orange;
-      case 'purple': return Colors.purple;
-      case 'teal': return Colors.teal;
-      case 'amber': return Colors.amber;
-      case 'darkblue': return Colors.blue[900]!;
-      default: return Colors.blue;
+      case 'red':
+        return Colors.red;
+      case 'green':
+        return Colors.green;
+      case 'blue':
+        return Colors.blue;
+      case 'pink':
+        return Colors.pink;
+      case 'grey':
+        return Colors.grey;
+      case 'orange':
+        return Colors.orange;
+      case 'purple':
+        return Colors.purple;
+      case 'teal':
+        return Colors.teal;
+      case 'amber':
+        return Colors.amber;
+      case 'darkblue':
+        return Colors.blue[900]!;
+      default:
+        return Colors.blue;
     }
   }
 
   Color _getContrastingColor(Color background) {
-    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark 
-        ? Colors.white 
+    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+        ? Colors.white
         : Colors.black;
   }
 
@@ -122,20 +140,20 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
       await widget.database.transaction(() async {
         await widget.database.cyclocksDao.deleteCyclock(cyclock);
       });
-      
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${cyclock.name} deleted')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${cyclock.name} deleted')));
         _loadCyclocks();
       }
     }
   }
-  
+
   int _getCrossAxisCount(BuildContext context) {
     final orientation = MediaQuery.of(context).orientation;
     final width = MediaQuery.of(context).size.width;
-    
+
     if (orientation == Orientation.landscape) {
       if (width > 1200) return 4;
       if (width > 800) return 3;
@@ -144,11 +162,11 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
       return 3;
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
     final crossAxisCount = _getCrossAxisCount(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cyclocks'),
@@ -160,7 +178,8 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => SettingsScreen(database: widget.database),
+                  builder: (context) =>
+                      SettingsScreen(database: widget.database),
                 ),
               ).then((_) => _loadCyclocks());
             },
@@ -187,7 +206,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
       ),
     );
   }
-  
+
   Widget _buildCyclockCard(Cyclock cyclock) {
     // Get calculated colors or fallback
     final colors = _cyclockColors[cyclock.id] ?? [Colors.grey, Colors.blueGrey];
@@ -209,6 +228,9 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: cyclockRunningRouteName,
+                    ),
                     builder: (context) => CyclockRunningScreen(
                       database: widget.database,
                       cyclock: cyclock,
@@ -222,14 +244,19 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      width: 50, 
+                      width: 50,
                       height: 50,
                       decoration: BoxDecoration(
-                        color: iconBgColor, // 2. Second most used color fills the icon background
+                        color:
+                            iconBgColor, // 2. Second most used color fills the icon background
                         shape: BoxShape.circle,
                         boxShadow: [
-                           BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))
-                        ]
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: Icon(
                         Icons.timer,
@@ -260,7 +287,11 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
             top: 0,
             right: 0,
             child: PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, size: 20, color: textColor.withOpacity(0.7)),
+              icon: Icon(
+                Icons.more_vert,
+                size: 20,
+                color: textColor.withOpacity(0.7),
+              ),
               tooltip: 'Options',
               onSelected: (value) {
                 if (value == 'edit') {
@@ -305,20 +336,19 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
       ),
     );
   }
-  
+
   Widget _buildAddCyclockButton() {
     return Card(
       elevation: 4,
       // Use theme surface color for the 'Add' button to distinguish it
-      color: Theme.of(context).cardColor, 
+      color: Theme.of(context).cardColor,
       child: InkWell(
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => CyclockEditScreen(
-                database: widget.database,
-              ),
+              builder: (context) =>
+                  CyclockEditScreen(database: widget.database),
             ),
           ).then((_) => _loadCyclocks());
         },
@@ -328,14 +358,20 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
             Icon(
               Icons.add,
               size: 40,
-              color: Theme.of(context).iconTheme.color?.withOpacity(0.5) ?? Colors.grey,
+              color:
+                  Theme.of(context).iconTheme.color?.withOpacity(0.5) ??
+                  Colors.grey,
             ),
             const SizedBox(height: 8),
             Text(
               'Add Cyclock',
               style: TextStyle(
                 fontSize: 16,
-                color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7) ?? Colors.grey,
+                color:
+                    Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.color?.withOpacity(0.7) ??
+                    Colors.grey,
               ),
             ),
           ],

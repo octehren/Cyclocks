@@ -1,0 +1,249 @@
+import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/database_helper.dart';
+import 'package:cyclocks/helpers/cyclock_navigation.dart';
+import 'package:cyclocks/helpers/timer_engine.dart';
+import 'package:cyclocks/main.dart';
+import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
+import 'package:cyclocks/presentation/widgets/active_cyclock_mini_player.dart';
+import 'package:cyclocks/providers/cyclock_session_controller.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  late AppDatabase database;
+  late FakeCyclockTimerEngine engine;
+  late CyclockSessionController session;
+
+  setUp(() async {
+    database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    await DatabaseHelper.initializeDefaultCyclocks(database);
+    engine = FakeCyclockTimerEngine();
+    session = CyclockSessionController(
+      database: database,
+      timerEngineFactory: () => engine,
+    );
+  });
+
+  tearDown(() async {
+    session.dispose();
+    await database.close();
+  });
+
+  test('owns the flattened timer after its running screen goes away', () async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+
+    await session.prepareCyclock(pomodoro);
+    expect(session.stages, hasLength(9));
+    expect(session.stages.first.stage.name, 'Fuse');
+    expect(engine.initializedStages, hasLength(9));
+
+    session.start();
+    expect(session.hasActiveCyclock, isTrue);
+    expect(session.isRunning, isTrue);
+
+    // Navigation only removes a screen listener; the app-level owner remains.
+    void screenListener() {}
+    session.addListener(screenListener);
+    session.removeListener(screenListener);
+    expect(engine.disposed, isFalse);
+    expect(session.isRunning, isTrue);
+
+    session.nextStep();
+    expect(session.currentStageIndex, 1);
+    expect(session.canGoPrevious, isTrue);
+    session.previousStep();
+    expect(session.currentStageIndex, 0);
+
+    session.togglePlayPause();
+    expect(session.isPaused, isTrue);
+    session.togglePlayPause();
+    expect(session.isRunning, isTrue);
+  });
+
+  testWidgets('mini-player exposes previous, play-pause, and next controls', (
+    tester,
+  ) async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(pomodoro);
+    session.start();
+    var opened = false;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: session,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer<CyclockSessionController>(
+              builder: (context, currentSession, _) => Align(
+                alignment: Alignment.bottomCenter,
+                child: ActiveCyclockMiniPlayer(
+                  session: currentSession,
+                  onOpen: () => opened = true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
+    expect(find.textContaining('Fuse'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nextCyclockStep')));
+    await tester.pump();
+    expect(session.currentStageIndex, 1);
+
+    await tester.tap(find.byKey(const Key('toggleCyclockPlayback')));
+    await tester.pump();
+    expect(session.isPaused, isTrue);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('previousCyclockStep')));
+    await tester.pump();
+    expect(session.currentStageIndex, 0);
+
+    await tester.tap(find.byKey(const Key('activeCyclockMiniPlayer')));
+    expect(opened, isTrue);
+  });
+
+  testWidgets('leaving the running route keeps the session and mini-player', (
+    tester,
+  ) async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(pomodoro);
+    session.start();
+
+    await tester.pumpWidget(
+      MyApp(database: database, sessionController: session),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsOneWidget);
+
+    cyclockNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: cyclockRunningRouteName),
+        builder: (_) =>
+            CyclockRunningScreen(database: database, cyclock: pomodoro),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(CyclockRunningScreen), findsOneWidget);
+    expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsNothing);
+
+    showDialog<void>(
+      context: cyclockNavigatorKey.currentContext!,
+      builder: (context) => AlertDialog(
+        content: const Text('Running route dialog'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Running route dialog'), findsOneWidget);
+    expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    cyclockNavigatorKey.currentState!.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(session.isRunning, isTrue);
+    expect(engine.disposed, isFalse);
+    expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class FakeCyclockTimerEngine implements CyclockTimerEngine {
+  @override
+  int currentCycle = 0;
+  @override
+  int currentStageIndex = 0;
+  @override
+  int remainingSeconds = 0;
+  @override
+  bool isRunning = false;
+  @override
+  bool isPaused = false;
+
+  List<TimerStage> initializedStages = const [];
+  bool disposed = false;
+
+  @override
+  Function(int stageIndex, int remainingSeconds)? onTick;
+  @override
+  Function(int stageIndex)? onStageComplete;
+  @override
+  Function()? onAllCyclesComplete;
+  @override
+  Function()? onCycleComplete;
+  @override
+  Function(bool isRunning, bool isPaused)? onRunningStateChanged;
+
+  @override
+  void initialize(
+    List<TimerStage> stages,
+    int totalCycles, {
+    bool repeatIndefinitely = false,
+    String cyclockName = 'Cyclock',
+  }) {
+    initializedStages = stages;
+    remainingSeconds = stages.isEmpty ? 0 : stages.first.durationSeconds;
+  }
+
+  @override
+  void start() {
+    isRunning = true;
+    isPaused = false;
+    onRunningStateChanged?.call(isRunning, isPaused);
+  }
+
+  @override
+  void pause() {
+    isRunning = false;
+    isPaused = true;
+    onRunningStateChanged?.call(isRunning, isPaused);
+  }
+
+  @override
+  void resume() => start();
+
+  @override
+  void stop() {
+    isRunning = false;
+    isPaused = false;
+    currentStageIndex = 0;
+    remainingSeconds = initializedStages.isEmpty
+        ? 0
+        : initializedStages.first.durationSeconds;
+    onRunningStateChanged?.call(isRunning, isPaused);
+  }
+
+  @override
+  void jumpToStep(int index) {
+    currentStageIndex = index;
+    remainingSeconds = initializedStages[index].durationSeconds;
+    onTick?.call(currentStageIndex, remainingSeconds);
+  }
+
+  @override
+  void dispose() {
+    disposed = true;
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Persistent Cyclock session and floating controls — 2026-08-28 10:50
+
+Active Cyclocks now keep counting after the running screen is closed, with an
+in-app mini-player for previous, play/pause, next, and reopening the session.
+On Android, users can optionally enable a draggable floating control that
+toggles playback with one tap and reopens the running Cyclock with a double tap.
+
 ## Android notification controls — 2026-08-28 06:27
 
 Running and paused Cyclocks now keep a dedicated small icon in Android's status

@@ -5,6 +5,9 @@ import 'package:cyclocks/presentation/screens/cyclocks_index_screen.dart';
 import 'package:cyclocks/helpers/theme.dart';
 import 'package:cyclocks/helpers/database_helper.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
+import 'package:cyclocks/helpers/cyclock_navigation.dart';
+import 'package:cyclocks/presentation/widgets/cyclock_app_chrome.dart';
+import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:cyclocks/providers/settings_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 
@@ -24,21 +27,39 @@ void main() async {
 
 class MyApp extends StatelessWidget {
   final AppDatabase database;
+  final CyclockSessionController? sessionController;
 
-  const MyApp({super.key, required this.database});
+  const MyApp({super.key, required this.database, this.sessionController});
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => SettingsProvider(),
+    final sessionProvider = sessionController == null
+        ? ChangeNotifierProvider<CyclockSessionController>(
+            create: (_) => CyclockSessionController(database: database),
+          )
+        : ChangeNotifierProvider<CyclockSessionController>.value(
+            value: sessionController!,
+          );
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        sessionProvider,
+      ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, child) {
           return MaterialApp(
+            navigatorKey: cyclockNavigatorKey,
+            navigatorObservers: [cyclockRouteObserver],
             title: 'Cyclock',
             theme: settings.isDarkMode
                 ? AppTheme.darkTheme
                 : AppTheme.lightTheme,
             home: CyclocksIndexScreen(database: database),
+            builder: (context, child) => CyclockAppChrome(
+              database: database,
+              child: child ?? const SizedBox.shrink(),
+            ),
             debugShowCheckedModeBanner: false,
           );
         },

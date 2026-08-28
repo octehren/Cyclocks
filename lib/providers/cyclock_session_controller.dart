@@ -1,0 +1,195 @@
+import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/timer_engine.dart';
+import 'package:flutter/foundation.dart';
+
+typedef CyclockTimerEngineFactory = CyclockTimerEngine Function();
+
+class CyclockSessionStage {
+  const CyclockSessionStage({required this.stage, required this.cycleColor});
+
+  final TimerStage stage;
+  final String cycleColor;
+}
+
+class CyclockSessionController extends ChangeNotifier {
+  CyclockSessionController({
+    required AppDatabase database,
+    CyclockTimerEngineFactory? timerEngineFactory,
+  }) : _database = database,
+       _timerEngineFactory = timerEngineFactory ?? TimerEngine.new;
+
+  final AppDatabase _database;
+  final CyclockTimerEngineFactory _timerEngineFactory;
+
+  CyclockTimerEngine? _timerEngine;
+  Cyclock? _activeCyclock;
+  List<CyclockSessionStage> _stages = const [];
+  int _currentStageIndex = 0;
+  int _remainingSeconds = 0;
+  int _currentCycle = 0;
+  int _completionSerial = 0;
+  int _loadGeneration = 0;
+  bool _isLoading = false;
+  bool _isRunning = false;
+  bool _isPaused = false;
+
+  Cyclock? get activeCyclock => _activeCyclock;
+  List<CyclockSessionStage> get stages => List.unmodifiable(_stages);
+  int get currentStageIndex => _currentStageIndex;
+  int get remainingSeconds => _remainingSeconds;
+  int get currentCycle => _currentCycle;
+  int get completionSerial => _completionSerial;
+  bool get isLoading => _isLoading;
+  bool get isRunning => _isRunning;
+  bool get isPaused => _isPaused;
+  bool get hasPreparedCyclock => _timerEngine != null && _stages.isNotEmpty;
+  bool get hasActiveCyclock => hasPreparedCyclock && (_isRunning || _isPaused);
+  bool get canGoPrevious => hasActiveCyclock && _currentStageIndex > 0;
+  bool get canGoNext =>
+      hasActiveCyclock && _currentStageIndex + 1 < _stages.length;
+
+  TimerStage? get currentStage {
+    if (_stages.isEmpty || _currentStageIndex >= _stages.length) return null;
+    return _stages[_currentStageIndex].stage;
+  }
+
+  Future<void> prepareCyclock(Cyclock cyclock) async {
+    if (_activeCyclock?.id == cyclock.id && _timerEngine != null) return;
+
+    final generation = ++_loadGeneration;
+    _isLoading = true;
+    notifyListeners();
+
+    final flattened = <CyclockSessionStage>[];
+    if (cyclock.hasFuse) {
+      flattened.add(
+        CyclockSessionStage(
+          stage: TimerStage(
+            id: -1,
+            cycleId: -1,
+            orderIndex: -1,
+            name: 'Fuse',
+            durationSeconds: cyclock.fuseDuration,
+            color: 'red',
+            sound: cyclock.fuseSound,
+          ),
+          cycleColor: 'black',
+        ),
+      );
+    }
+
+    final cycles = await _database.cyclesDao.getCyclesForCyclock(cyclock.id);
+    for (final cycle in cycles) {
+      final cycleStages = await _database.timerStagesDao.getStagesForCycle(
+        cycle.id,
+      );
+      for (var repeat = 0; repeat < cycle.repeatCount; repeat++) {
+        for (final stage in cycleStages) {
+          flattened.add(
+            CyclockSessionStage(
+              stage: stage,
+              cycleColor: cycle.backgroundColor,
+            ),
+          );
+        }
+      }
+    }
+
+    if (generation != _loadGeneration) return;
+
+    _timerEngine?.dispose();
+    final engine = _timerEngineFactory();
+    _timerEngine = engine;
+    _activeCyclock = cyclock;
+    _stages = flattened;
+    _currentStageIndex = 0;
+    _remainingSeconds = flattened.isEmpty
+        ? 0
+        : flattened.first.stage.durationSeconds;
+    _currentCycle = 0;
+    _isRunning = false;
+    _isPaused = false;
+    _isLoading = false;
+
+    engine.initialize(
+      flattened.map((entry) => entry.stage).toList(growable: false),
+      1,
+      repeatIndefinitely: cyclock.repeatIndefinitely,
+      cyclockName: cyclock.name,
+    );
+    _attachEngineCallbacks(engine);
+    notifyListeners();
+  }
+
+  void _attachEngineCallbacks(CyclockTimerEngine engine) {
+    engine.onTick = (stageIndex, remainingSeconds) {
+      _currentStageIndex = stageIndex % _stages.length;
+      _remainingSeconds = remainingSeconds;
+      notifyListeners();
+    };
+    engine.onCycleComplete = () {
+      _currentCycle = engine.currentCycle;
+      notifyListeners();
+    };
+    engine.onRunningStateChanged = (isRunning, isPaused) {
+      _isRunning = isRunning;
+      _isPaused = isPaused;
+      _currentStageIndex = engine.currentStageIndex;
+      _remainingSeconds = engine.remainingSeconds;
+      notifyListeners();
+    };
+    engine.onAllCyclesComplete = () {
+      _isRunning = false;
+      _isPaused = false;
+      _completionSerial++;
+      notifyListeners();
+    };
+  }
+
+  void start() => _timerEngine?.start();
+  void pause() => _timerEngine?.pause();
+  void resume() => _timerEngine?.resume();
+
+  void togglePlayPause() {
+    if (_isRunning) {
+      pause();
+    } else if (_isPaused) {
+      resume();
+    }
+  }
+
+  void stop() {
+    _timerEngine?.stop();
+    _currentStageIndex = 0;
+    _remainingSeconds = _stages.isEmpty
+        ? 0
+        : _stages.first.stage.durationSeconds;
+    _currentCycle = 0;
+    _isRunning = false;
+    _isPaused = false;
+    notifyListeners();
+  }
+
+  void jumpToStep(int index) {
+    if (index < 0 || index >= _stages.length) return;
+    _timerEngine?.jumpToStep(index);
+    _currentStageIndex = index;
+    _remainingSeconds = _stages[index].stage.durationSeconds;
+    notifyListeners();
+  }
+
+  void previousStep() {
+    if (canGoPrevious) jumpToStep(_currentStageIndex - 1);
+  }
+
+  void nextStep() {
+    if (canGoNext) jumpToStep(_currentStageIndex + 1);
+  }
+
+  @override
+  void dispose() {
+    _loadGeneration++;
+    _timerEngine?.dispose();
+    super.dispose();
+  }
+}

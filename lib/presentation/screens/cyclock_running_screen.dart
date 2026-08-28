@@ -1,11 +1,11 @@
 // ==============================================================================
 // FILE: presentation/screens/cyclock_running_screen.dart
-// 
+//
 // PURPOSE:
 // This is the main "Workout" screen. It handles the active execution of a Cyclock.
-// It visualizes the current timer using a Liquid Progress effect, shows the 
+// It visualizes the current timer using a Liquid Progress effect, shows the
 // current step name, and renders a scrollable timeline of all steps.
-// 
+//
 // FEATURES:
 // - Liquid Timer visualization
 // - Flattened execution queue (converting complex cycles into a linear list)
@@ -18,18 +18,19 @@ import 'package:flutter/services.dart'; // Detect Keyboard Keys
 import 'package:flutter/foundation.dart'; // Detect Platform
 import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart';
 import 'package:cyclocks/data/database.dart';
-import 'package:cyclocks/helpers/timer_engine.dart';
+import 'package:cyclocks/providers/cyclock_session_controller.dart';
+import 'package:provider/provider.dart';
 
 class CyclockRunningScreen extends StatefulWidget {
   final AppDatabase database;
   final Cyclock cyclock;
-  
+
   const CyclockRunningScreen({
     super.key,
     required this.database,
     required this.cyclock,
   });
-  
+
   @override
   State<CyclockRunningScreen> createState() => _CyclockRunningScreenState();
 }
@@ -38,39 +39,45 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // ---------------------------------------------------------------------------
   // STATE VARIABLES
   // ---------------------------------------------------------------------------
-  
-  // The engine handles the actual Ticking, Audio, and Wakelock logic
-  late TimerEngine _timerEngine;
-  
+
+  // The app-level session keeps ticking when this route is no longer mounted.
+  late CyclockSessionController _session;
+
   // A "Flattened" list of all steps.
   // Example: If Cycle A (Work, Rest) repeats 2 times, the queue is:
   // [Work, Rest, Work, Rest]
   List<TimerStage> _executionQueue = [];
-  
+
   // Parallel list to store the Cycle color for each step (for borders/timeline)
   List<Color> _executionQueueColors = [];
 
   // Current State
   int _currentStageIndex = 0;
   int _remainingSeconds = 0;
-  double _totalStageDuration = 1.0; // Used to calculate liquid fill percentage (0.0 - 1.0)
-  
+  double _totalStageDuration =
+      1.0; // Used to calculate liquid fill percentage (0.0 - 1.0)
+
   bool _isRunning = false; // Is the timer currently ticking?
+  bool _isPaused = false;
   int _currentCycle = 0; // Tracks global loops if "Repeat Indefinitely" is on
-  
+  int _lastCompletionSerial = 0;
+
   // ---------------------------------------------------------------------------
   // LIFECYCLE
   // ---------------------------------------------------------------------------
-  
+
   @override
   void initState() {
     super.initState();
-    _initializeTimer();
+    _session = context.read<CyclockSessionController>();
+    _lastCompletionSerial = _session.completionSerial;
+    _session.addListener(_syncFromSession);
+    _initializeSession();
   }
-  
+
   @override
   void dispose() {
-    _timerEngine.dispose(); // Cleanup audio players and timers
+    _session.removeListener(_syncFromSession);
     super.dispose();
   }
 
@@ -78,90 +85,42 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // INITIALIZATION LOGIC
   // ---------------------------------------------------------------------------
 
-  Future<void> _initializeTimer() async {
-    List<TimerStage> flattenedQueue = [];
-    List<Color> flattenedColors = [];
+  Future<void> _initializeSession() async {
+    await _session.prepareCyclock(widget.cyclock);
+    if (mounted) _syncFromSession();
+  }
 
-    // 1. Add Fuse (Warmup) if enabled
-    // We create a temporary "Stage" object for the fuse
-    if (widget.cyclock.hasFuse) {
-      flattenedQueue.add(TimerStage(
-        id: -1, 
-        cycleId: -1,
-        orderIndex: -1,
-        name: 'Fuse',
-        durationSeconds: widget.cyclock.fuseDuration,
-        color: 'red', // Fuses are usually red
-        sound: widget.cyclock.fuseSound,
-      ));
-      flattenedColors.add(Colors.black87); // Fuse border color
-    }
+  void _syncFromSession() {
+    if (!mounted || _session.activeCyclock?.id != widget.cyclock.id) return;
 
-    // 2. Fetch Cycles from DB
-    final dbCycles = await widget.database.cyclesDao.getCyclesForCyclock(widget.cyclock.id);
-    
-    // 3. Flatten Logic: Convert Hierarchical DB structure to Linear List
-    for (var cycle in dbCycles) {
-      final cycleStages = await widget.database.timerStagesDao.getStagesForCycle(cycle.id);
-      final cycleColor = _getStageColor(cycle.backgroundColor);
+    final completed = _session.completionSerial > _lastCompletionSerial;
+    _lastCompletionSerial = _session.completionSerial;
+    final entries = _session.stages;
+    setState(() {
+      _executionQueue = entries.map((entry) => entry.stage).toList();
+      _executionQueueColors = entries
+          .map((entry) => _getStageColor(entry.cycleColor))
+          .toList();
+      _currentStageIndex = _session.currentStageIndex;
+      _remainingSeconds = _session.remainingSeconds;
+      _currentCycle = _session.currentCycle;
+      _isRunning = _session.isRunning;
+      _isPaused = _session.isPaused;
 
-      // Repeat stages based on cycle's repeat count
-      for (int i = 0; i < cycle.repeatCount; i++) {
-        for (var stage in cycleStages) {
-          flattenedQueue.add(stage);
-          flattenedColors.add(cycleColor);
-        }
+      if (_executionQueue.isNotEmpty) {
+        _totalStageDuration = _executionQueue[_currentStageIndex]
+            .durationSeconds
+            .toDouble();
+        if (_totalStageDuration == 0) _totalStageDuration = 1;
       }
-    }
-    
-    // 4. Initialize Engine
-    _timerEngine = TimerEngine();
-    _timerEngine.initialize(
-      flattenedQueue, 
-      1, // The engine treats the flattened queue as 1 giant cycle
-      repeatIndefinitely: widget.cyclock.repeatIndefinitely,
-    );
-    
-    // 5. Setup Callbacks
-    
-    // Called every second: Updates UI numbers
-    _timerEngine.onTick = (stageIndex, remainingSeconds) {
-      if (mounted) {
-        setState(() {
-          _currentStageIndex = stageIndex % flattenedQueue.length;
-          _remainingSeconds = remainingSeconds;
-          
-          // Update ref for percentage calculation
-          if (stageIndex < flattenedQueue.length) {
-            _totalStageDuration = flattenedQueue[stageIndex].durationSeconds.toDouble();
-            if (_totalStageDuration == 0) _totalStageDuration = 1;
-          }
-        });
-      }
-    };
-    
-    // Called when the whole list finishes (if looping)
-    _timerEngine.onCycleComplete = () {
-      if (mounted) setState(() => _currentCycle++);
-    };
-    
-    // Called when everything is done
-    _timerEngine.onAllCyclesComplete = () {
-      if (mounted) {
-        setState(() => _isRunning = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Workout Complete!')));
-      }
-    };
-    
-    // 6. Initial State Set
-    if (mounted) {
-      setState(() {
-        _executionQueue = flattenedQueue;
-        _executionQueueColors = flattenedColors;
-        if (_executionQueue.isNotEmpty) {
-          _remainingSeconds = _executionQueue.first.durationSeconds;
-          _totalStageDuration = _executionQueue.first.durationSeconds.toDouble();
-        }
+    });
+
+    if (completed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Workout Complete!')));
       });
     }
   }
@@ -171,31 +130,19 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // ---------------------------------------------------------------------------
 
   void _startTimer() {
-    setState(() => _isRunning = true);
-    _timerEngine.start();
+    _session.start();
   }
-  
+
   void _pauseTimer() {
-    setState(() => _isRunning = false);
-    _timerEngine.pause();
+    _session.pause();
   }
-  
+
   void _resumeTimer() {
-    setState(() => _isRunning = true);
-    _timerEngine.resume();
+    _session.resume();
   }
-  
+
   void _stopTimer() {
-    setState(() {
-      _isRunning = false;
-      _currentStageIndex = 0;
-      // Reset display to first item
-      if (_executionQueue.isNotEmpty) {
-        _remainingSeconds = _executionQueue[0].durationSeconds;
-        _totalStageDuration = _executionQueue[0].durationSeconds.toDouble();
-      }
-    });
-    _timerEngine.stop();
+    _session.stop();
   }
 
   // ---------------------------------------------------------------------------
@@ -213,7 +160,9 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
         // 1. Build the Dialog Content
         Widget dialog = AlertDialog(
           title: const Text("Jump to Step?"),
-          content: Text("Do you want to skip to '${_executionQueue[index].name}'?"),
+          content: Text(
+            "Do you want to skip to '${_executionQueue[index].name}'?",
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(), // Cancel
@@ -232,10 +181,11 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
 
         // 2. Check if Desktop (Windows/Mac/Linux)
         // kIsWeb check prevents 'Platform' errors on web
-        bool isDesktop = !kIsWeb && 
-            (defaultTargetPlatform == TargetPlatform.windows || 
-             defaultTargetPlatform == TargetPlatform.linux || 
-             defaultTargetPlatform == TargetPlatform.macOS);
+        bool isDesktop =
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.windows ||
+                defaultTargetPlatform == TargetPlatform.linux ||
+                defaultTargetPlatform == TargetPlatform.macOS);
 
         // 3. Add Keyboard Listeners for Desktop
         if (isDesktop) {
@@ -276,47 +226,61 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
     // NOTE: This assumes TimerEngine has a `jumpToStep` method.
     // See comment at the top of the file/response.
     try {
-       // We invoke this dynamically or assuming you added the method to TimerEngine
-       _timerEngine.jumpToStep(index);
+      _session.jumpToStep(index);
     } catch (e) {
-      debugPrint("Error jumping: TimerEngine might need a jumpToStep method. $e");
+      debugPrint(
+        "Error jumping: TimerEngine might need a jumpToStep method. $e",
+      );
     }
   }
-  
+
   // ---------------------------------------------------------------------------
   // UI HELPERS
   // ---------------------------------------------------------------------------
 
   Color _getStageColor(String colorString) {
     switch (colorString.toLowerCase()) {
-      case 'red': return Colors.red;
-      case 'green': return Colors.green;
-      case 'blue': return Colors.blue;
-      case 'pink': return Colors.pink;
-      case 'grey': return Colors.grey;
-      case 'orange': return Colors.orange;
-      case 'purple': return Colors.purple;
-      case 'teal': return Colors.teal;
-      case 'amber': return Colors.amber;
-      case 'darkblue': return Colors.blue[900]!;
-      default: return Colors.blue;
+      case 'red':
+        return Colors.red;
+      case 'green':
+        return Colors.green;
+      case 'blue':
+        return Colors.blue;
+      case 'pink':
+        return Colors.pink;
+      case 'grey':
+        return Colors.grey;
+      case 'orange':
+        return Colors.orange;
+      case 'purple':
+        return Colors.purple;
+      case 'teal':
+        return Colors.teal;
+      case 'amber':
+        return Colors.amber;
+      case 'darkblue':
+        return Colors.blue[900]!;
+      case 'black':
+        return Colors.black87;
+      default:
+        return Colors.blue;
     }
   }
 
   // Calculates text color (Black/White) based on background brightness
   Color _getContrastingColor(Color background) {
-    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark 
-        ? Colors.white 
+    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+        ? Colors.white
         : Colors.black;
   }
-  
+
   // Formats seconds into MM:SS
   String _formatTime(int seconds) {
     final minutes = seconds ~/ 60;
     final sec = seconds % 60;
     return '${minutes.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
   }
-  
+
   // ---------------------------------------------------------------------------
   // MAIN WIDGET BUILD
   // ---------------------------------------------------------------------------
@@ -326,21 +290,19 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
     if (_executionQueue.isEmpty) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    
+
     // Current State Data
     final currentStage = _executionQueue[_currentStageIndex];
     final currentCycleColor = _executionQueueColors[_currentStageIndex];
     final timerColor = _getStageColor(currentStage.color);
-    
+
     // Liquid Fill Percentage
     double percent = (_remainingSeconds / _totalStageDuration).clamp(0.0, 1.0);
 
     return Scaffold(
       // Standard App Bar (Uses Theme colors)
-      appBar: AppBar(
-        title: Text(widget.cyclock.name),
-      ),
-      body: SafeArea( 
+      appBar: AppBar(title: Text(widget.cyclock.name)),
+      body: SafeArea(
         child: Column(
           children: [
             // =======================================================
@@ -355,31 +317,36 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                     flex: 5,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        double minDimension = constraints.maxWidth < constraints.maxHeight 
-                            ? constraints.maxWidth 
+                        double minDimension =
+                            constraints.maxWidth < constraints.maxHeight
+                            ? constraints.maxWidth
                             : constraints.maxHeight;
                         double timerSize = minDimension * 0.75;
-      
+
                         return Center(
                           child: SizedBox(
                             width: timerSize,
                             height: timerSize,
                             child: LiquidCircularProgressIndicator(
-                              value: percent, 
+                              value: percent,
                               valueColor: AlwaysStoppedAnimation(timerColor),
-                              backgroundColor: Colors.grey[300]!, 
+                              backgroundColor: Colors.grey[300]!,
                               borderColor: currentCycleColor,
                               borderWidth: 5.0,
                               direction: Axis.vertical,
                               center: Text(
                                 _formatTime(_remainingSeconds),
                                 style: TextStyle(
-                                  fontSize: timerSize * 0.25, 
+                                  fontSize: timerSize * 0.25,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
                                   shadows: [
-                                    Shadow(blurRadius: 4, color: Colors.black.withOpacity(0.5), offset: const Offset(1,1))
-                                  ]
+                                    Shadow(
+                                      blurRadius: 4,
+                                      color: Colors.black.withOpacity(0.5),
+                                      offset: const Offset(1, 1),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -388,7 +355,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                       },
                     ),
                   ),
-      
+
                   // 1B: DESCRIPTION TEXT
                   Expanded(
                     flex: 2,
@@ -402,9 +369,10 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 currentStage.name,
-                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold),
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -416,10 +384,9 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                           ),
                           if (widget.cyclock.repeatIndefinitely)
                             Text(
-                              'Loop ${_currentCycle + 1}', 
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold
-                              ),
+                              'Loop ${_currentCycle + 1}',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                         ],
                       ),
@@ -428,13 +395,13 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                 ],
               ),
             ),
-            
+
             // =======================================================
             // SECTION 2: TIMELINE (Scrollable Row)
             // =======================================================
             Container(
               height: 90,
-              width: double.infinity, 
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Center(
                 child: SingleChildScrollView(
@@ -444,11 +411,11 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                     children: _executionQueue.asMap().entries.map((entry) {
                       final index = entry.key;
                       final stage = entry.value;
-                      
+
                       final stageCycleColor = _executionQueueColors[index];
                       final stageTimerColor = _getStageColor(stage.color);
                       final isCurrent = index == _currentStageIndex;
-                      
+
                       // WRAP IN INKWELL for Tap Interaction
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -459,12 +426,14 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                             width: 70,
                             decoration: BoxDecoration(
                               // Background = Timer Color
-                              color: stageTimerColor.withOpacity(isCurrent ? 1.0 : 0.6),
+                              color: stageTimerColor.withOpacity(
+                                isCurrent ? 1.0 : 0.6,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                               // Border = Cycle Color
                               border: Border.all(
-                                color: stageCycleColor, 
-                                width: isCurrent ? 4 : 2
+                                color: stageCycleColor,
+                                width: isCurrent ? 4 : 2,
                               ),
                             ),
                             child: Column(
@@ -473,20 +442,26 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                                 Text(
                                   _formatTime(stage.durationSeconds),
                                   style: TextStyle(
-                                    color: _getContrastingColor(stageTimerColor),
+                                    color: _getContrastingColor(
+                                      stageTimerColor,
+                                    ),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Padding(
-                                  padding: const EdgeInsets.all(2.0),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
                                   child: Text(
                                     stage.name,
                                     textAlign: TextAlign.center,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 10, 
-                                      color: _getContrastingColor(stageTimerColor)
+                                      fontSize: 10,
+                                      color: _getContrastingColor(
+                                        stageTimerColor,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -500,7 +475,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                 ),
               ),
             ),
-            
+
             // =======================================================
             // SECTION 3: CONTROLS (Start/Stop/Pause)
             // =======================================================
@@ -510,13 +485,12 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildButton('Stop', Colors.red, _stopTimer),
-                  if (!_isRunning)
-                    _buildButton('Start', Colors.green, _startTimer)
-                  else
+                  if (_isRunning)
                     _buildButton('Pause', Colors.orange, _pauseTimer),
-                    
-                  if (!_isRunning && _currentStageIndex > 0)
+                  if (_isPaused)
                     _buildButton('Resume', Colors.blue, _resumeTimer),
+                  if (!_isRunning && !_isPaused)
+                    _buildButton('Start', Colors.green, _startTimer),
                 ],
               ),
             ),
