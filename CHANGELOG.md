@@ -1,5 +1,11 @@
 # Changelog
 
+## Platform-specific launcher icons — 2026-08-28 05:39
+
+Android, iOS, web, Windows, macOS, and Linux now use their respective Cyclocks
+icon artwork. The launcher generator owns the first five native icon sets, while
+the Linux bundle installs and loads its dedicated icon through the GTK runner.
+
 ## Android emulator audio — 2026-08-28 04:50
 
 The Android development launcher now selects the PulseAudio backend on Linux,
