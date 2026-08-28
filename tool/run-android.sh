@@ -9,7 +9,8 @@
 #
 #   1. Starts the configured AVD if no Android device is currently
 #      attached to adb. Detached via `setsid` so the emulator survives
-#      after this script exits.
+#      after this script exits. On Linux it selects PulseAudio explicitly,
+#      which also works with PipeWire's PulseAudio compatibility service.
 #   2. Waits for the emulator to finish booting (`sys.boot_completed`).
 #   3. Hands off to `flutter run`, with any extra args you passed
 #      forwarded through (so `tool/run-android.sh --release` works).
@@ -23,6 +24,10 @@
 # The AVD name to launch is taken from $EKRIIO_AVD if set, else "myEmu"
 # — that's the AVD shipped with this dev box. Override with:
 #   EKRIIO_AVD=Pixel_7 ./tool/run-android.sh
+#
+# The emulator audio backend defaults to "pa" on Linux and can be overridden
+# or disabled (with an empty value):
+#   CYLOCKS_ANDROID_AUDIO_BACKEND=alsa ./tool/run-android.sh
 
 set -euo pipefail
 
@@ -30,6 +35,12 @@ AVD_NAME="${EKRIIO_AVD:-myEmu}"
 ANDROID_SDK="${ANDROID_HOME:-/opt/android-sdk}"
 ADB="${ANDROID_SDK}/platform-tools/adb"
 EMULATOR_BIN="${ANDROID_SDK}/emulator/emulator"
+
+if [[ "$(uname -s)" == "Linux" ]]; then
+  EMULATOR_AUDIO_BACKEND="${CYLOCKS_ANDROID_AUDIO_BACKEND-pa}"
+else
+  EMULATOR_AUDIO_BACKEND="${CYLOCKS_ANDROID_AUDIO_BACKEND-}"
+fi
 
 if [[ ! -x "$ADB" ]]; then
   echo "error: adb not found at $ADB" >&2
@@ -46,10 +57,15 @@ else
     exit 1
   fi
   echo "[run-android] Launching AVD '$AVD_NAME' (detached)..."
+  emulator_args=(-avd "$AVD_NAME" -no-snapshot-save)
+  if [[ -n "$EMULATOR_AUDIO_BACKEND" ]]; then
+    emulator_args+=(-audio "$EMULATOR_AUDIO_BACKEND")
+    echo "[run-android] Emulator audio backend: $EMULATOR_AUDIO_BACKEND"
+  fi
   # `-no-snapshot-save` keeps subsequent boots cleaner; drop it if you
   # want quick-boot snapshots. setsid + disown so the emulator survives
   # this script's exit.
-  setsid "$EMULATOR_BIN" -avd "$AVD_NAME" -no-snapshot-save \
+  setsid "$EMULATOR_BIN" "${emulator_args[@]}" \
     > /tmp/ekriio-emu.log 2>&1 < /dev/null &
   disown
 fi
