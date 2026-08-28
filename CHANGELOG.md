@@ -1,5 +1,11 @@
 # Changelog
 
+## Persist edited Cyclocks into future sessions — 2026-08-28 16:47
+
+Opening a previously prepared but stopped Cyclock now reloads its saved name,
+cycles, stages, durations, and colors instead of reusing stale session data.
+Multi-table edits are also saved atomically to prevent partial structures.
+
 ## Direct Android permission management — 2026-08-28 16:17
 
 Android notification and floating-control permission cards now link directly to

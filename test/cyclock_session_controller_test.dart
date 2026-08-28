@@ -7,6 +7,7 @@ import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
 import 'package:cyclocks/presentation/widgets/active_cyclock_mini_player.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,50 @@ void main() {
     expect(session.isPaused, isTrue);
     session.togglePlayPause();
     expect(session.isRunning, isTrue);
+  });
+
+  test('reloads persisted edits when a prepared session is idle', () async {
+    final original = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(original);
+    expect(session.stages.first.stage.name, 'Fuse');
+
+    await database.transaction(() async {
+      await database.cyclocksDao.updateCyclock(
+        original.copyWith(name: 'Edited Pomodoro', hasFuse: false),
+      );
+      await database.cyclesDao.deleteCyclesForCyclock(original.id);
+      final cycleId = await database.cyclesDao.insertCycle(
+        CyclesCompanion.insert(
+          cyclockId: original.id,
+          orderIndex: 0,
+          name: const Value('Edited Cycle'),
+          repeatCount: const Value(1),
+          backgroundColor: const Value('purple'),
+        ),
+      );
+      await database.timerStagesDao.insertTimerStage(
+        TimerStagesCompanion.insert(
+          cycleId: cycleId,
+          orderIndex: 0,
+          name: 'Edited Stage',
+          durationSeconds: 42,
+          color: 'purple',
+          sound: 'rooster.wav',
+        ),
+      );
+    });
+
+    final edited = (await database.cyclocksDao.getAllCyclocks()).singleWhere(
+      (cyclock) => cyclock.id == original.id,
+    );
+    await session.prepareCyclock(edited);
+
+    expect(session.activeCyclock?.name, 'Edited Pomodoro');
+    expect(session.stages, hasLength(1));
+    expect(session.stages.single.stage.name, 'Edited Stage');
+    expect(session.stages.single.stage.durationSeconds, 42);
+    expect(session.stages.single.cycleColor, 'purple');
+    expect(engine.initializedStages.single.name, 'Edited Stage');
   });
 
   testWidgets('mini-player exposes previous, play-pause, and next controls', (

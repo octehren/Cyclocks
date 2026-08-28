@@ -54,11 +54,16 @@ class CyclockSessionController extends ChangeNotifier {
   }
 
   Future<void> prepareCyclock(Cyclock cyclock) async {
-    if (_activeCyclock?.id == cyclock.id && _timerEngine != null) return;
+    // Preserve a live session when its route is reopened, but reload an idle
+    // preparation so database edits to the same Cyclock ID are not cached.
+    if (_activeCyclock?.id == cyclock.id &&
+        _timerEngine != null &&
+        hasActiveCyclock) {
+      return;
+    }
 
     final generation = ++_loadGeneration;
     _isLoading = true;
-    notifyListeners();
 
     final flattened = <CyclockSessionStage>[];
     if (cyclock.hasFuse) {

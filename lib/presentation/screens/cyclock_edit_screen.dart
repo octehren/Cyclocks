@@ -19,7 +19,6 @@ import 'package:cyclocks/data/database.dart';
 import 'package:drift/drift.dart' show Value; // Drift helper for SQL values
 import 'package:cyclocks/helpers/sound_helper.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:cyclocks/helpers/audio_player_singleton.dart';
 
 class CyclockEditScreen extends StatefulWidget {
   final AppDatabase database;
@@ -289,7 +288,6 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
     }
 
     // 3. Prepare Cyclock Data
-    int cyclockId;
     final palette = _cycles.map((c) => _getColorString(c.backgroundColor)).toSet().join(',');
     
     final companion = CyclocksCompanion(
@@ -301,46 +299,49 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       fuseSound: Value(_fuseSound),
     );
 
-    // 4. Update or Insert Parent (Cyclock)
-    if (widget.cyclock != null) {
-      cyclockId = widget.cyclock!.id;
-      await widget.database.cyclocksDao.updateCyclock(widget.cyclock!.copyWith(
-        name: _nameController.text,
-        repeatIndefinitely: _repeatIndefinitely,
-        colorPalette: palette,
-        hasFuse: _hasFuse,
-        fuseDuration: _fuseDuration,
-        fuseSound: _fuseSound,
-      ));
-      // Cascade delete strategy: wipe children and re-insert
-      await widget.database.cyclesDao.deleteCyclesForCyclock(cyclockId);
-    } else {
-      cyclockId = await widget.database.cyclocksDao.insertCyclock(companion);
-    }
-
-    // 5. Insert Children (Cycles & Timers)
-    for (int i = 0; i < _cycles.length; i++) {
-      final cycleForm = _cycles[i];
-      final cycleId = await widget.database.cyclesDao.insertCycle(CyclesCompanion(
-        cyclockId: Value(cyclockId),
-        orderIndex: Value(i),
-        name: Value(cycleForm.name),
-        repeatCount: Value(cycleForm.repeatCount),
-        backgroundColor: Value(_getColorString(cycleForm.backgroundColor)),
-      ));
-
-      for (int j = 0; j < cycleForm.stages.length; j++) {
-        final stage = cycleForm.stages[j];
-        await widget.database.timerStagesDao.insertTimerStage(TimerStagesCompanion(
-          cycleId: Value(cycleId),
-          orderIndex: Value(j),
-          name: Value(stage.name),
-          durationSeconds: Value(stage.durationMinutes * 60 + stage.durationSeconds),
-          color: Value(_getColorString(stage.color)),
-          sound: Value(stage.sound),
+    await widget.database.transaction(() async {
+      // 4. Update or Insert Parent (Cyclock)
+      final int cyclockId;
+      if (widget.cyclock != null) {
+        cyclockId = widget.cyclock!.id;
+        await widget.database.cyclocksDao.updateCyclock(widget.cyclock!.copyWith(
+          name: _nameController.text,
+          repeatIndefinitely: _repeatIndefinitely,
+          colorPalette: palette,
+          hasFuse: _hasFuse,
+          fuseDuration: _fuseDuration,
+          fuseSound: _fuseSound,
         ));
+        // Cascade delete strategy: wipe children and re-insert
+        await widget.database.cyclesDao.deleteCyclesForCyclock(cyclockId);
+      } else {
+        cyclockId = await widget.database.cyclocksDao.insertCyclock(companion);
       }
-    }
+
+      // 5. Insert Children (Cycles & Timers)
+      for (int i = 0; i < _cycles.length; i++) {
+        final cycleForm = _cycles[i];
+        final cycleId = await widget.database.cyclesDao.insertCycle(CyclesCompanion(
+          cyclockId: Value(cyclockId),
+          orderIndex: Value(i),
+          name: Value(cycleForm.name),
+          repeatCount: Value(cycleForm.repeatCount),
+          backgroundColor: Value(_getColorString(cycleForm.backgroundColor)),
+        ));
+
+        for (int j = 0; j < cycleForm.stages.length; j++) {
+          final stage = cycleForm.stages[j];
+          await widget.database.timerStagesDao.insertTimerStage(TimerStagesCompanion(
+            cycleId: Value(cycleId),
+            orderIndex: Value(j),
+            name: Value(stage.name),
+            durationSeconds: Value(stage.durationMinutes * 60 + stage.durationSeconds),
+            color: Value(_getColorString(stage.color)),
+            sound: Value(stage.sound),
+          ));
+        }
+      }
+    });
 
     if (mounted) Navigator.pop(context);
   }
@@ -401,6 +402,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
+          key: const Key('cyclockNameField'),
           controller: _nameController,
           decoration: const InputDecoration(labelText: 'Cyclock Name', border: OutlineInputBorder()),
         ),
