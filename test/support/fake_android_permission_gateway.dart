@@ -13,6 +13,7 @@ class FakeAndroidPermissionGateway implements AndroidPermissionGateway {
   final bool supported;
   AndroidPermissionSnapshot snapshot;
   int loadCount = 0;
+  int openNotificationSettingsCount = 0;
   int openOverlaySettingsCount = 0;
 
   @override
@@ -22,6 +23,11 @@ class FakeAndroidPermissionGateway implements AndroidPermissionGateway {
   Future<AndroidPermissionSnapshot> loadPermissionStatus() async {
     loadCount++;
     return snapshot;
+  }
+
+  @override
+  Future<void> openNotificationPermissionSettings() async {
+    openNotificationSettingsCount++;
   }
 
   @override

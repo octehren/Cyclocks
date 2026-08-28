@@ -56,8 +56,10 @@ Flutter application without verifying the other platform implementations.
   IDs are persistent Android API contracts; use a new ID when changing immutable
   channel behavior. Release builds must preserve notification icons and Gson
   `TypeToken` metadata through `keep.xml` and ProGuard/R8 rules.
-- Android exact stage alerts depend on exact-alarm access and the scheduled
-  notification receivers declared in the Android manifest.
+- Android exact stage alerts depend on the automatically granted,
+  non-revocable `USE_EXACT_ALARM` permission and the scheduled notification
+  receivers declared in the Android manifest. Precise alarms are core Cyclocks
+  functionality; do not replace them with optional or inexact scheduling.
 - Android floating controls depend on `SYSTEM_ALERT_WINDOW`, lifecycle state,
   the native method channel, and the nullable Drift setting
   `android_overlay_permission_request_accepted`. Other platforms must not show

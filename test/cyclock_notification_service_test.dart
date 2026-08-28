@@ -88,6 +88,11 @@ void main() {
     ).readAsStringSync();
 
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
+    expect(manifest, contains('android.permission.USE_EXACT_ALARM'));
+    expect(
+      manifest,
+      isNot(contains('android.permission.SCHEDULE_EXACT_ALARM')),
+    );
     expect(manifest, contains('android.permission.FOREGROUND_SERVICE'));
     expect(manifest, contains('android:foregroundServiceType="specialUse"'));
     expect(manifest, contains('ActionBroadcastReceiver'));

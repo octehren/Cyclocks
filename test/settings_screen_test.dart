@@ -61,13 +61,12 @@ void main() {
     expect(find.byKey(const Key('androidPermissionsTab')), findsOneWidget);
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Display over other apps'), findsOneWidget);
-    expect(find.text('Alarms and reminders'), findsOneWidget);
     expect(
       find.textContaining('active Cyclock status-bar icon'),
       findsOneWidget,
     );
     expect(find.textContaining('optional floating Cyclock'), findsOneWidget);
-    expect(find.textContaining('while Android is idle'), findsOneWidget);
+    expect(find.textContaining('can be granted or revoked'), findsOneWidget);
     expect(
       tester
           .widget<Text>(find.byKey(const Key('notificationPermissionStatus')))
@@ -80,6 +79,36 @@ void main() {
           .data,
       'Not granted',
     );
+
+    for (final key in const [
+      Key('manageNotificationPermission'),
+      Key('manageOverlayPermission'),
+    ]) {
+      final link = find.byKey(key);
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+    }
+
+    final permissionList = find.descendant(
+      of: find.byKey(const Key('androidPermissionsTab')),
+      matching: find.byType(Scrollable),
+    );
+    final exactAlarmStatus = find.byKey(
+      const Key('exactAlarmPermissionStatus'),
+    );
+    await tester.scrollUntilVisible(
+      exactAlarmStatus,
+      250,
+      scrollable: permissionList,
+    );
+    expect(find.text('Alarms and reminders'), findsOneWidget);
+    expect(find.textContaining('cannot be revoked'), findsOneWidget);
+    expect(tester.widget<Text>(exactAlarmStatus).data, 'Always allowed');
+    expect(find.byKey(const Key('manageExactAlarmPermission')), findsNothing);
+
+    expect(gateway.openNotificationSettingsCount, 1);
+    expect(gateway.openOverlaySettingsCount, 1);
   });
 
   testWidgets('non-Android settings do not show a Permissions tab', (

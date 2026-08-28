@@ -75,4 +75,12 @@ void main() {
       expect(controller.shouldPromptForOverlayPermission, isFalse);
     },
   );
+
+  test('opens the user-manageable permission settings screens', () async {
+    await controller.openNotificationPermissionSettings();
+    await controller.openOverlayPermissionSettings();
+
+    expect(gateway.openNotificationSettingsCount, 1);
+    expect(gateway.openOverlaySettingsCount, 1);
+  });
 }

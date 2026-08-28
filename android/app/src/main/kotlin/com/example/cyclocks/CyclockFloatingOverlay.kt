@@ -53,6 +53,12 @@ object CyclockFloatingOverlay {
     fun requestPermission(activity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || hasPermission()) return
 
+        openPermissionSettings(activity)
+    }
+
+    fun openPermissionSettings(activity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+
         val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             intent.data = Uri.parse("package:${activity.packageName}")

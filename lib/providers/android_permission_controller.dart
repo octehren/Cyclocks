@@ -65,4 +65,8 @@ class AndroidPermissionController extends ChangeNotifier {
   Future<void> openOverlayPermissionSettings() {
     return _gateway.openOverlayPermissionSettings();
   }
+
+  Future<void> openNotificationPermissionSettings() {
+    return _gateway.openNotificationPermissionSettings();
+  }
 }

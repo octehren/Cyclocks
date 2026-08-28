@@ -173,7 +173,9 @@ class _AndroidPermissionsTab extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Cyclocks checks these Android permissions when the app '
-                  'starts and whenever this tab is opened.',
+                  'starts and whenever this tab is opened. Notification and '
+                  'overlay access can be granted or revoked through their '
+                  'Manage permission links.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
@@ -195,6 +197,7 @@ class _AndroidPermissionsTab extends StatelessWidget {
           const SizedBox(height: 12),
           _PermissionCard(
             statusKey: const Key('notificationPermissionStatus'),
+            manageKey: const Key('manageNotificationPermission'),
             icon: Icons.notifications_active_outlined,
             title: 'Notifications',
             granted: permissions.notificationsGranted,
@@ -202,9 +205,16 @@ class _AndroidPermissionsTab extends StatelessWidget {
                 'Required to show the active Cyclock status-bar icon, '
                 'countdown, stage alerts, and Pause or Resume controls while '
                 'the app is not in front.',
+            onManage: () => unawaited(
+              _openPermissionSettings(
+                context,
+                permissions.openNotificationPermissionSettings,
+              ),
+            ),
           ),
           _PermissionCard(
             statusKey: const Key('overlayPermissionStatus'),
+            manageKey: const Key('manageOverlayPermission'),
             icon: Icons.picture_in_picture_alt_outlined,
             title: 'Display over other apps',
             granted: permissions.overlayGranted,
@@ -212,15 +222,22 @@ class _AndroidPermissionsTab extends StatelessWidget {
                 'Required only for the optional floating Cyclock control that '
                 'appears over other apps. Notification controls remain '
                 'available without it.',
+            onManage: () => unawaited(
+              _openPermissionSettings(
+                context,
+                permissions.openOverlayPermissionSettings,
+              ),
+            ),
           ),
           _PermissionCard(
             statusKey: const Key('exactAlarmPermissionStatus'),
             icon: Icons.alarm_outlined,
             title: 'Alarms and reminders',
-            granted: permissions.exactAlarmsGranted,
+            granted: true,
+            grantedLabel: 'Always allowed',
             explanation:
-                'Required to deliver stage-end alerts at the requested time, '
-                'including while Android is idle or conserving battery.',
+                'Always granted on Android because precise stage timing is '
+                'essential to Cyclocks. This access cannot be revoked.',
           ),
           if (permissions.lastError != null)
             Card(
@@ -237,6 +254,20 @@ class _AndroidPermissionsTab extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _openPermissionSettings(
+    BuildContext context,
+    Future<void> Function() openSettings,
+  ) async {
+    try {
+      await openSettings();
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open Android settings: $error')),
+      );
+    }
+  }
 }
 
 class _PermissionCard extends StatelessWidget {
@@ -246,19 +277,25 @@ class _PermissionCard extends StatelessWidget {
     required this.title,
     required this.granted,
     required this.explanation,
+    this.manageKey,
+    this.grantedLabel,
+    this.onManage,
   });
 
   final Key statusKey;
+  final Key? manageKey;
   final IconData icon;
   final String title;
   final bool? granted;
+  final String? grantedLabel;
   final String explanation;
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final status = switch (granted) {
-      true => 'Granted',
+      true => grantedLabel ?? 'Granted',
       false => 'Not granted',
       null => 'Checking…',
     };
@@ -300,6 +337,18 @@ class _PermissionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(explanation),
+                  if (onManage != null) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: manageKey,
+                        onPressed: onManage,
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text('Manage permission'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -19,6 +19,7 @@ void main() {
     expect(activity, contains('com.example.cyclocks/floating_overlay'));
     expect(overlay, contains('Settings.canDrawOverlays'));
     expect(overlay, contains('Settings.ACTION_MANAGE_OVERLAY_PERMISSION'));
+    expect(overlay, contains('fun openPermissionSettings(activity: Activity)'));
     expect(overlay, contains('TYPE_APPLICATION_OVERLAY'));
   });
 

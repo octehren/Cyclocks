@@ -1,4 +1,5 @@
 import 'package:cyclocks/helpers/android_floating_cyclock_overlay.dart';
+import 'package:cyclocks/helpers/android_permission_settings.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
 
 class AndroidPermissionSnapshot {
@@ -18,38 +19,47 @@ abstract interface class AndroidPermissionGateway {
 
   Future<AndroidPermissionSnapshot> loadPermissionStatus();
 
+  Future<void> openNotificationPermissionSettings();
+
   Future<void> openOverlayPermissionSettings();
 }
 
 class AndroidSystemPermissionGateway implements AndroidPermissionGateway {
   AndroidSystemPermissionGateway({
     AndroidFloatingCyclockOverlay? overlay,
+    AndroidPermissionSettings? permissionSettings,
     CyclockNotificationService? notifications,
   }) : _overlay = overlay ?? androidFloatingCyclockOverlay,
+       _permissionSettings = permissionSettings ?? AndroidPermissionSettings(),
        _notifications = notifications ?? cyclockNotificationService;
 
   final AndroidFloatingCyclockOverlay _overlay;
+  final AndroidPermissionSettings _permissionSettings;
   final CyclockNotificationService _notifications;
 
   @override
-  bool get isSupported => _overlay.isSupported;
+  bool get isSupported => _permissionSettings.isSupported;
 
   @override
   Future<AndroidPermissionSnapshot> loadPermissionStatus() async {
     final results = await Future.wait<bool>([
       _notifications.areAndroidNotificationsEnabled(),
       _overlay.hasPermission(),
-      _notifications.canScheduleExactAndroidNotifications(),
     ]);
     return AndroidPermissionSnapshot(
       notificationsGranted: results[0],
       overlayGranted: results[1],
-      exactAlarmsGranted: results[2],
+      exactAlarmsGranted: true,
     );
   }
 
   @override
+  Future<void> openNotificationPermissionSettings() {
+    return _permissionSettings.openNotificationPermissionSettings();
+  }
+
+  @override
   Future<void> openOverlayPermissionSettings() {
-    return _overlay.requestPermission();
+    return _permissionSettings.openOverlayPermissionSettings();
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Direct Android permission management — 2026-08-28 16:17
+
+Android notification and floating-control permission cards now link directly to
+their matching system settings screens. Exact-alarm access remains mandatory,
+automatically granted, and visibly marked as always allowed because precise
+stage timing is core Cyclocks functionality.
+
 ## Android permission visibility and startup flow — 2026-08-28 15:48
 
 Android Settings now reports current notification, overlay, and exact-alarm
