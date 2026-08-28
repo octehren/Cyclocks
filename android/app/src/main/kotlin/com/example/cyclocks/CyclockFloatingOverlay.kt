@@ -22,6 +22,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 object CyclockFloatingOverlay {
+    private const val OVERLAY_DIAMETER_DP = 64
+    private const val OVERLAY_ICON_SIZE_DP = 36
+
     private var appContext: Context? = null
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
@@ -69,7 +72,7 @@ object CyclockFloatingOverlay {
 
         val context = appContext ?: return false
         val manager = windowManager ?: return false
-        val size = 64.dp(context)
+        val size = OVERLAY_DIAMETER_DP.dp(context)
         val margin = 18.dp(context)
         val view = buildOverlayView(context, size)
         val params = WindowManager.LayoutParams(
@@ -120,16 +123,16 @@ object CyclockFloatingOverlay {
     }
 
     private fun buildOverlayView(context: Context, size: Int): FrameLayout {
+        val iconSize = OVERLAY_ICON_SIZE_DP.dp(context)
         return FrameLayout(context).apply {
             elevation = 12.dp(context).toFloat()
             contentDescription = "Cyclock floating control"
             addView(
                 ImageView(context).apply {
                     setImageResource(R.drawable.small_icon)
-                    scaleType = ImageView.ScaleType.CENTER_INSIDE
-                    setPadding(13.dp(context), 13.dp(context), 13.dp(context), 13.dp(context))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
                 },
-                FrameLayout.LayoutParams(size, size),
+                FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER),
             )
         }
     }

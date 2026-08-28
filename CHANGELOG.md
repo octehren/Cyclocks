@@ -1,5 +1,11 @@
 # Changelog
 
+## Larger Android session icons — 2026-08-28 13:33
+
+The floating Cyclock control now shows its central glyph at roughly twice its
+previous size. The active-session icon also fills more of Android's status-bar
+slot, making both controls easier to identify at a glance.
+
 ## Persistent Cyclock session and floating controls — 2026-08-28 10:50
 
 Active Cyclocks now keep counting after the running screen is closed, with an

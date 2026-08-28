@@ -34,4 +34,19 @@ void main() {
     expect(overlay, contains('openCyclock'));
     expect(overlay, contains('updateViewLayout'));
   });
+
+  test('floating control displays a centered, enlarged session icon', () {
+    final overlay = File(
+      'android/app/src/main/kotlin/com/example/cyclocks/'
+      'CyclockFloatingOverlay.kt',
+    ).readAsStringSync();
+
+    expect(overlay, contains('OVERLAY_DIAMETER_DP = 64'));
+    expect(overlay, contains('OVERLAY_ICON_SIZE_DP = 36'));
+    expect(overlay, contains('ImageView.ScaleType.FIT_CENTER'));
+    expect(
+      overlay,
+      contains('FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)'),
+    );
+  });
 }

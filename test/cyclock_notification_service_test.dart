@@ -1,11 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('active Cyclock notification', () {
     final stageEnd = DateTime.fromMillisecondsSinceEpoch(1234567890000);
 
@@ -86,7 +89,7 @@ void main() {
     expect(manifest, contains('ScheduledNotificationBootReceiver'));
   });
 
-  test('Android packages the supplied status icon at every density', () {
+  test('Android packages a large status icon at every density', () async {
     const expectedSizes = <String, int>{
       'mdpi': 24,
       'hdpi': 36,
@@ -105,6 +108,18 @@ void main() {
       final pngData = ByteData.sublistView(bytes);
       expect(pngData.getUint32(16), entry.value);
       expect(pngData.getUint32(20), entry.value);
+
+      final bounds = await _visibleBounds(icon);
+      expect(
+        bounds.width,
+        greaterThanOrEqualTo((entry.value * 0.9).floor()),
+        reason: '${entry.key} status glyph is too narrow',
+      );
+      expect(
+        bounds.height,
+        greaterThanOrEqualTo((entry.value * 0.7).floor()),
+        reason: '${entry.key} status glyph is too short',
+      );
     }
 
     expect(
@@ -120,4 +135,32 @@ void main() {
       isTrue,
     );
   });
+}
+
+Future<({int width, int height})> _visibleBounds(File icon) async {
+  final codec = await ui.instantiateImageCodec(icon.readAsBytesSync());
+  final frame = await codec.getNextFrame();
+  final image = frame.image;
+  final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  if (pixels == null) throw StateError('Could not decode ${icon.path}');
+
+  var left = image.width;
+  var top = image.height;
+  var right = -1;
+  var bottom = -1;
+  for (var y = 0; y < image.height; y++) {
+    for (var x = 0; x < image.width; x++) {
+      final alpha = pixels.getUint8((y * image.width + x) * 4 + 3);
+      if (alpha < 8) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+
+  image.dispose();
+  codec.dispose();
+  if (right < left || bottom < top) return (width: 0, height: 0);
+  return (width: right - left + 1, height: bottom - top + 1);
 }
