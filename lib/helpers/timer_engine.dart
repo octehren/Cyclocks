@@ -342,12 +342,6 @@ class TimerEngine implements CyclockTimerEngine {
       _notifyRunningStateChanged();
       _runNotificationTask(_notifications.cancelStageEnd());
       _runNotificationTask(_notifications.stopActiveCyclock());
-      _runNotificationTask(
-        _notifications.showCyclockComplete(
-          cyclockName: _cyclockName,
-          stageCount: _stages.length,
-        ),
-      );
       onAllCyclesComplete?.call();
     } else {
       _currentStageIndex = 0;

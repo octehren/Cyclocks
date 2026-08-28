@@ -115,11 +115,5 @@ class _FakeCyclockNotifications implements CyclockNotifications {
   @override
   Future<void> stopActiveCyclock() async {}
 
-  @override
-  Future<void> showCyclockComplete({
-    required String cyclockName,
-    required int stageCount,
-  }) async {}
-
   Future<void> close() => _actions.close();
 }

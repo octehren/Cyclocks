@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
+import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
@@ -91,8 +92,6 @@ void main() {
         ),
         'Focus · 1 out of 6',
       );
-      expect(desktopCyclockCompleteNotificationBody(1), contains('1 step '));
-      expect(desktopCyclockCompleteNotificationBody(6), contains('6 steps '));
 
       final details = desktopCyclockNotificationDetails();
       expect(details.macOS?.presentAlert, isTrue);
@@ -101,7 +100,19 @@ void main() {
       expect(details.macOS?.presentSound, isFalse);
       expect(details.linux?.suppressSound, isTrue);
       expect(details.linux?.transient, isTrue);
+      expect(details.linux?.timeout.value, 5000);
+      expect(details.linux?.icon, isA<AssetsLinuxIcon>());
+      expect(details.linux?.icon?.content, cyclocksLinuxIconAsset);
       expect(details.windows?.audio?.isSilent, isTrue);
+      expect(details.windows?.duration, WindowsNotificationDuration.short);
+      expect(details.windows?.images, hasLength(1));
+      final windowsImage = details.windows!.images.single;
+      expect(
+        windowsImage.uri,
+        WindowsImage.getAssetUri(cyclocksWindowsIconAsset),
+      );
+      expect(windowsImage.altText, 'Cyclocks');
+      expect(windowsImage.placement, WindowsImagePlacement.appLogoOverride);
     });
   });
 
@@ -154,31 +165,29 @@ void main() {
     alertsAllowed = false;
     await showStep(2, 'Rest');
     alertsAllowed = true;
-    service.configureDesktopNotificationTypes(
-      stepChangesEnabled: false,
-      cyclockCompletionEnabled: true,
-    );
+    service.configureDesktopNotificationTypes(stepChangesEnabled: false);
     await showStep(3, 'Review');
-    await service.showCyclockComplete(cyclockName: 'Writing', stageCount: 6);
-    service.configureDesktopNotificationTypes(
-      stepChangesEnabled: false,
-      cyclockCompletionEnabled: false,
-    );
-    await service.showCyclockComplete(cyclockName: 'Writing', stageCount: 6);
 
     final showCalls = calls.where((call) => call.method == 'show').toList();
     expect(calls.where((call) => call.method == 'zonedSchedule'), isEmpty);
-    expect(showCalls, hasLength(3));
+    expect(showCalls, hasLength(2));
     expect(showCalls.first.arguments, containsPair('title', 'Writing'));
     expect(
       showCalls.first.arguments,
       containsPair('body', 'Warm up · 1 out of 6'),
     );
-    expect(showCalls[1].arguments, containsPair('body', 'Focus · 2 out of 6'));
     expect(
       showCalls.last.arguments,
-      containsPair('body', 'Cyclock complete · 6 steps finished'),
+      containsPair('body', 'Focus · 2 out of 6'),
     );
+  });
+
+  test('desktop notification artwork is declared as a Flutter asset', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+
+    expect(pubspec, contains('- assets/icon/platforms/'));
+    expect(File(cyclocksLinuxIconAsset).existsSync(), isTrue);
+    expect(File(cyclocksWindowsIconAsset).existsSync(), isTrue);
   });
 
   test('Android registers notification actions and the foreground service', () {

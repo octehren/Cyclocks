@@ -8,11 +8,10 @@ import 'support/fake_desktop_notification_settings.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('loads, applies, and persists desktop notification types', () async {
+  test('loads, applies, and persists desktop step notifications', () async {
     final store = FakeDesktopNotificationSettingsStore(
       snapshot: const DesktopNotificationSettingsSnapshot(
         stepChangesEnabled: false,
-        cyclockCompletionEnabled: true,
       ),
     );
     final configurator = FakeDesktopNotificationTypeConfigurator();
@@ -25,40 +24,28 @@ void main() {
     await controller.initialize();
 
     expect(controller.stepChangesEnabled, isFalse);
-    expect(controller.cyclockCompletionEnabled, isTrue);
     expect(configurator.stepChangesEnabled, isFalse);
-    expect(configurator.cyclockCompletionEnabled, isTrue);
 
     await controller.setStepChangesEnabled(true);
-    await controller.setCyclockCompletionEnabled(false);
 
     expect(store.snapshot.stepChangesEnabled, isTrue);
-    expect(store.snapshot.cyclockCompletionEnabled, isFalse);
     expect(store.stepChangeWriteCount, 1);
-    expect(store.completionWriteCount, 1);
     expect(configurator.stepChangesEnabled, isTrue);
-    expect(configurator.cyclockCompletionEnabled, isFalse);
-    expect(configurator.configureCount, 3);
+    expect(configurator.configureCount, 2);
   });
 
-  test(
-    'shared preferences store keeps both desktop notification types',
-    () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        desktopStepChangeNotificationsEnabledKey: false,
-      });
-      final store = SharedPreferencesDesktopNotificationSettingsStore();
+  test('shared preferences store keeps desktop step notifications', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      desktopStepChangeNotificationsEnabledKey: false,
+    });
+    final store = SharedPreferencesDesktopNotificationSettingsStore();
 
-      final initial = await store.load();
-      expect(initial.stepChangesEnabled, isFalse);
-      expect(initial.cyclockCompletionEnabled, isTrue);
+    final initial = await store.load();
+    expect(initial.stepChangesEnabled, isFalse);
 
-      await store.setStepChangesEnabled(true);
-      await store.setCyclockCompletionEnabled(false);
+    await store.setStepChangesEnabled(true);
 
-      final saved = await store.load();
-      expect(saved.stepChangesEnabled, isTrue);
-      expect(saved.cyclockCompletionEnabled, isFalse);
-    },
-  );
+    final saved = await store.load();
+    expect(saved.stepChangesEnabled, isTrue);
+  });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui' show IsolateNameServer;
 
+import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -9,7 +10,6 @@ import 'package:timezone/timezone.dart' as tz;
 const int cyclockStageEndNotificationId = 0;
 const int activeCyclockNotificationId = 1001;
 const int desktopCyclockStepNotificationId = 1002;
-const int desktopCyclockCompleteNotificationId = 1003;
 const String cyclockSmallIconResource = 'small_icon';
 const String activeCyclockNotificationChannelId =
     'active_cyclock_status_channel';
@@ -50,12 +50,6 @@ String desktopCyclockNotificationBody({
   return '$stageName · $safeIndex out of $safeCount';
 }
 
-String desktopCyclockCompleteNotificationBody(int stageCount) {
-  final safeCount = stageCount < 0 ? 0 : stageCount;
-  final stepLabel = safeCount == 1 ? 'step' : 'steps';
-  return 'Cyclock complete · $safeCount $stepLabel finished';
-}
-
 NotificationDetails desktopCyclockNotificationDetails() {
   return NotificationDetails(
     macOS: const DarwinNotificationDetails(
@@ -65,10 +59,24 @@ NotificationDetails desktopCyclockNotificationDetails() {
       presentSound: false,
       threadIdentifier: 'active_cyclock_step',
     ),
-    linux: const LinuxNotificationDetails(suppressSound: true, transient: true),
+    linux: LinuxNotificationDetails(
+      icon: AssetsLinuxIcon(cyclocksLinuxIconAsset),
+      timeout: LinuxNotificationTimeout.fromDuration(
+        const Duration(seconds: 5),
+      ),
+      suppressSound: true,
+      transient: true,
+    ),
     windows: WindowsNotificationDetails(
       audio: WindowsNotificationAudio.silent(),
       duration: WindowsNotificationDuration.short,
+      images: <WindowsImage>[
+        WindowsImage(
+          WindowsImage.getAssetUri(cyclocksWindowsIconAsset),
+          altText: 'Cyclocks',
+          placement: WindowsImagePlacement.appLogoOverride,
+        ),
+      ],
     ),
   );
 }
@@ -129,11 +137,6 @@ abstract interface class CyclockNotifications {
 
   Future<void> stopActiveCyclock();
 
-  Future<void> showCyclockComplete({
-    required String cyclockName,
-    required int stageCount,
-  });
-
   Future<void> scheduleStageEnd({
     required int secondsFromNow,
     required String nextUp,
@@ -143,10 +146,7 @@ abstract interface class CyclockNotifications {
 }
 
 abstract interface class DesktopNotificationTypeConfigurator {
-  void configureDesktopNotificationTypes({
-    required bool stepChangesEnabled,
-    required bool cyclockCompletionEnabled,
-  });
+  void configureDesktopNotificationTypes({required bool stepChangesEnabled});
 }
 
 final CyclockNotificationService cyclockNotificationService =
@@ -167,7 +167,6 @@ class CyclockNotificationService
   bool _initializationSucceeded = false;
   String? _lastDesktopStepKey;
   bool _desktopStepChangesEnabled = true;
-  bool _desktopCyclockCompletionEnabled = true;
 
   @override
   Stream<CyclockNotificationAction> get actions => _actions.stream;
@@ -288,32 +287,8 @@ class CyclockNotificationService
   }
 
   @override
-  Future<void> showCyclockComplete({
-    required String cyclockName,
-    required int stageCount,
-  }) async {
-    if (!_isDesktop ||
-        !_desktopCyclockCompletionEnabled ||
-        !await areDesktopVisualNotificationsAvailable()) {
-      return;
-    }
-
-    await _plugin.show(
-      desktopCyclockCompleteNotificationId,
-      cyclockName,
-      desktopCyclockCompleteNotificationBody(stageCount),
-      desktopCyclockNotificationDetails(),
-      payload: 'cyclock_complete',
-    );
-  }
-
-  @override
-  void configureDesktopNotificationTypes({
-    required bool stepChangesEnabled,
-    required bool cyclockCompletionEnabled,
-  }) {
+  void configureDesktopNotificationTypes({required bool stepChangesEnabled}) {
     _desktopStepChangesEnabled = stepChangesEnabled;
-    _desktopCyclockCompletionEnabled = cyclockCompletionEnabled;
   }
 
   @override
@@ -335,8 +310,8 @@ class CyclockNotificationService
     required int secondsFromNow,
     required String nextUp,
   }) async {
-    // Desktop delivery is driven by the user-configurable immediate step and
-    // completion types. Keep scheduled stage-end alarms scoped to mobile.
+    // Desktop delivery is driven by immediate step-change notifications. Keep
+    // scheduled stage-end alarms scoped to mobile.
     if (_isDesktop || secondsFromNow <= 0) return;
 
     await _plugin.zonedSchedule(

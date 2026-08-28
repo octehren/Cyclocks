@@ -13,12 +13,10 @@ class DesktopNotificationSettingsController extends ChangeNotifier {
   final DesktopNotificationTypeConfigurator _configurator;
 
   bool _stepChangesEnabled = true;
-  bool _cyclockCompletionEnabled = true;
   bool _isLoading = false;
   Object? _lastError;
 
   bool get stepChangesEnabled => _stepChangesEnabled;
-  bool get cyclockCompletionEnabled => _cyclockCompletionEnabled;
   bool get isLoading => _isLoading;
   Object? get lastError => _lastError;
 
@@ -29,7 +27,6 @@ class DesktopNotificationSettingsController extends ChangeNotifier {
     try {
       final snapshot = await _store.load();
       _stepChangesEnabled = snapshot.stepChangesEnabled;
-      _cyclockCompletionEnabled = snapshot.cyclockCompletionEnabled;
       _applyConfiguration();
     } catch (error) {
       _lastError = error;
@@ -53,24 +50,9 @@ class DesktopNotificationSettingsController extends ChangeNotifier {
     }
   }
 
-  Future<void> setCyclockCompletionEnabled(bool enabled) async {
-    if (_cyclockCompletionEnabled == enabled) return;
-    _cyclockCompletionEnabled = enabled;
-    _lastError = null;
-    _applyConfiguration();
-    notifyListeners();
-    try {
-      await _store.setCyclockCompletionEnabled(enabled);
-    } catch (error) {
-      _lastError = error;
-      notifyListeners();
-    }
-  }
-
   void _applyConfiguration() {
     _configurator.configureDesktopNotificationTypes(
       stepChangesEnabled: _stepChangesEnabled,
-      cyclockCompletionEnabled: _cyclockCompletionEnabled,
     );
   }
 }

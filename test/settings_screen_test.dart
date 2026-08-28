@@ -222,7 +222,13 @@ void main() {
 
       expect(find.byKey(const Key('desktopNotificationsTab')), findsOneWidget);
       expect(find.text('Step changes'), findsOneWidget);
-      expect(find.text('Cyclock completion'), findsOneWidget);
+      expect(find.text('Cyclock completion'), findsNothing);
+      expect(
+        find.byKey(const Key('desktopCyclockCompletionNotifications')),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.task_alt), findsOneWidget);
+      expect(find.byIcon(Icons.format_list_numbered), findsNothing);
       await tester.tap(find.byKey(const Key('desktopStepChangeNotifications')));
       await tester.pumpAndSettle();
       expect(notificationSettings.stepChangesEnabled, isFalse);

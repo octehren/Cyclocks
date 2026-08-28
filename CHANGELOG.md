@@ -6,6 +6,13 @@ The active Cyclock mini-player now renders a scalable vector version of the
 Cyclocks clock mark. Its tile follows the current cycle background color, while
 the mark automatically switches between black and white for readable contrast.
 
+## Focused desktop step notifications — 2026-08-29 00:25
+
+Desktop notification settings now expose only step-change alerts, using the
+former completion icon. Step notifications and the mini-player show Cyclocks
+artwork, and Linux requests a five-second display time while Windows uses its
+closest supported short duration.
+
 ## Linux release audio playback — 2026-08-28 21:37
 
 Linux release builds can play bundled timer sounds again. Android's alarm audio

@@ -395,7 +395,7 @@ class _DesktopNotificationsTab extends StatelessWidget {
           Card(
             child: SwitchListTile(
               key: const Key('desktopStepChangeNotifications'),
-              secondary: const Icon(Icons.format_list_numbered),
+              secondary: const Icon(Icons.task_alt),
               title: const Text('Step changes'),
               subtitle: const Text(
                 'Show the Cyclock name, current step, and position whenever '
@@ -406,23 +406,6 @@ class _DesktopNotificationsTab extends StatelessWidget {
                   ? null
                   : (enabled) =>
                         unawaited(notifications.setStepChangesEnabled(enabled)),
-            ),
-          ),
-          Card(
-            child: SwitchListTile(
-              key: const Key('desktopCyclockCompletionNotifications'),
-              secondary: const Icon(Icons.task_alt),
-              title: const Text('Cyclock completion'),
-              subtitle: const Text(
-                'Show a final notification when every step in the Cyclock '
-                'has finished.',
-              ),
-              value: notifications.cyclockCompletionEnabled,
-              onChanged: notifications.isLoading
-                  ? null
-                  : (enabled) => unawaited(
-                      notifications.setCyclockCompletionEnabled(enabled),
-                    ),
             ),
           ),
           if (notifications.lastError != null)
