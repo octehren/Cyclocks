@@ -47,3 +47,20 @@ app.*.map.json
 
 # Codebase Captain generated reports
 .codebase_captain/
+
+# Local coding-agent state
+/.agents/
+/.codex/
+
+# Local Flutter and Android tool state
+/.fvm/
+**/.kotlin/
+
+# Local environment overrides and signing credentials
+.env
+.env.local
+.env.*.local
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.mobileprovision
