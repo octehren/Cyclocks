@@ -1,6 +1,9 @@
+import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
+import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class ActiveCyclockMiniPlayer extends StatelessWidget {
   const ActiveCyclockMiniPlayer({
@@ -21,6 +24,10 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
+    final artworkBackground = cyclockColorFromName(
+      session.currentCycleColor ?? 'blue',
+    );
+    final artworkForeground = cyclockForegroundColor(artworkBackground);
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Material(
@@ -37,13 +44,20 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
             child: Row(
               children: [
                 Container(
+                  key: const Key('activeCyclockArtworkBackground'),
                   width: 76,
                   height: 76,
-                  color: colorScheme.primaryContainer,
-                  child: Icon(
-                    Icons.all_inclusive_rounded,
-                    color: colorScheme.onPrimaryContainer,
-                    size: 38,
+                  color: artworkBackground,
+                  padding: const EdgeInsets.all(10),
+                  child: SvgPicture.asset(
+                    cyclocksSymbolAsset,
+                    key: const Key('activeCyclockIcon'),
+                    fit: BoxFit.contain,
+                    colorFilter: ColorFilter.mode(
+                      artworkForeground,
+                      BlendMode.srcIn,
+                    ),
+                    semanticsLabel: 'Cyclocks',
                   ),
                 ),
                 const SizedBox(width: 12),

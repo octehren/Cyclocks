@@ -1,6 +1,8 @@
 import 'package:cyclocks/data/database.dart';
-import 'package:cyclocks/helpers/database_helper.dart';
+import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
+import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
+import 'package:cyclocks/helpers/database_helper.dart';
 import 'package:cyclocks/helpers/timer_engine.dart';
 import 'package:cyclocks/main.dart';
 import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
@@ -11,6 +13,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'support/fake_android_permission_gateway.dart';
@@ -52,6 +55,7 @@ void main() {
     await session.prepareCyclock(pomodoro);
     expect(session.stages, hasLength(9));
     expect(session.stages.first.stage.name, 'Fuse');
+    expect(session.currentCycleColor, 'black');
     expect(engine.initializedStages, hasLength(9));
 
     session.start();
@@ -67,6 +71,7 @@ void main() {
 
     session.nextStep();
     expect(session.currentStageIndex, 1);
+    expect(session.currentCycleColor, 'red');
     expect(session.canGoPrevious, isTrue);
     session.previousStep();
     expect(session.currentStageIndex, 0);
@@ -149,12 +154,37 @@ void main() {
     );
 
     expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('activeCyclockIcon')), findsOneWidget);
+    expect(find.byIcon(Icons.all_inclusive_rounded), findsNothing);
+    final artworkBackground = tester.widget<Container>(
+      find.byKey(const Key('activeCyclockArtworkBackground')),
+    );
+    expect(artworkBackground.color, Colors.black87);
+    final artwork = tester.widget<SvgPicture>(
+      find.byKey(const Key('activeCyclockIcon')),
+    );
+    expect(
+      (artwork.bytesLoader as SvgAssetLoader).assetName,
+      cyclocksSymbolAsset,
+    );
+    expect(
+      artwork.colorFilter,
+      const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+    );
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.textContaining('Fuse'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('nextCyclockStep')));
     await tester.pump();
     expect(session.currentStageIndex, 1);
+    expect(
+      tester
+          .widget<Container>(
+            find.byKey(const Key('activeCyclockArtworkBackground')),
+          )
+          .color,
+      Colors.red,
+    );
 
     await tester.tap(find.byKey(const Key('toggleCyclockPlayback')));
     await tester.pump();
@@ -167,6 +197,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('activeCyclockMiniPlayer')));
     expect(opened, isTrue);
+  });
+
+  test('Cyclock foreground colors contrast with their backgrounds', () {
+    expect(cyclockForegroundColor(cyclockColorFromName('amber')), Colors.black);
+    expect(
+      cyclockForegroundColor(cyclockColorFromName('darkblue')),
+      Colors.white,
+    );
   });
 
   testWidgets('leaving the running route keeps the session and mini-player', (

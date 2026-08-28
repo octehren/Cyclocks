@@ -53,6 +53,11 @@ class CyclockSessionController extends ChangeNotifier {
     return _stages[_currentStageIndex].stage;
   }
 
+  String? get currentCycleColor {
+    if (_stages.isEmpty || _currentStageIndex >= _stages.length) return null;
+    return _stages[_currentStageIndex].cycleColor;
+  }
+
   Future<void> prepareCyclock(Cyclock cyclock) async {
     // Preserve a live session when its route is reopened, but reload an idle
     // preparation so database edits to the same Cyclock ID are not cached.

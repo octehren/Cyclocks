@@ -1,5 +1,11 @@
 # Changelog
 
+## Cycle-colored vector mini-player — 2026-08-29 00:39
+
+The active Cyclock mini-player now renders a scalable vector version of the
+Cyclocks clock mark. Its tile follows the current cycle background color, while
+the mark automatically switches between black and white for readable contrast.
+
 ## Linux release audio playback — 2026-08-28 21:37
 
 Linux release builds can play bundled timer sounds again. Android's alarm audio
