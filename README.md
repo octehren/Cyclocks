@@ -55,7 +55,7 @@ sudo rm -rf /opt/cyclocks/ && sudo cp -r build/linux/x64/release/bundle/ /opt/cy
 # Create symbolic link to binary & add it to default binary paths:
 sudo rm /usr/bin/cyclocks && sudo ln -s /opt/cyclocks/cyclocks /usr/bin/cyclocks
 # If needed, create a cyclocks .desktop file to add to launchers & etc:
-touch cyclocks.desktop
+touch ~/.local/share/applications/cyclocks.desktop
 ```
 
 ## SUMMARY OF CHANGES
