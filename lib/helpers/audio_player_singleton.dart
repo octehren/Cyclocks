@@ -1,5 +1,6 @@
 // helpers/audio_player_singleton.dart
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 
 /// Timer cues are alarms rather than media. Android uses this context to route
 /// them through the alarm stream instead of the often-quieter music stream.
@@ -11,6 +12,14 @@ const AudioContext timerAlertAudioContext = AudioContext(
     audioFocus: AndroidAudioFocus.gainTransient,
   ),
 );
+
+AudioContext? timerAlertAudioContextForPlatform(
+  TargetPlatform platform, {
+  required bool isWeb,
+}) {
+  if (isWeb || platform != TargetPlatform.android) return null;
+  return timerAlertAudioContext;
+}
 
 class AudioPlayerSingleton {
   static final AudioPlayerSingleton _instance =
@@ -26,7 +35,10 @@ class AudioPlayerSingleton {
     await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
     await _player.play(
       AssetSource('sounds/$fileName'),
-      ctx: timerAlertAudioContext,
+      ctx: timerAlertAudioContextForPlatform(
+        defaultTargetPlatform,
+        isWeb: kIsWeb,
+      ),
     );
   }
 

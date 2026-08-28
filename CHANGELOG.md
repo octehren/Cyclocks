@@ -1,5 +1,11 @@
 # Changelog
 
+## Linux release audio playback — 2026-08-28 21:37
+
+Linux release builds can play bundled timer sounds again. Android's alarm audio
+context is now applied only on native Android, avoiding an unsupported Linux
+plugin call while preserving Android alarm-stream routing.
+
 ## Sassy Software application identifiers — 2026-08-28 21:37
 
 Android, Linux, iOS, macOS, and Windows metadata now identify Cyclocks as
