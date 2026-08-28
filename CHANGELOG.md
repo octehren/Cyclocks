@@ -1,5 +1,12 @@
 # Changelog
 
+## Android notification controls — 2026-08-28 06:27
+
+Running and paused Cyclocks now keep a dedicated small icon in Android's status
+bar and expose a media-style countdown card in the notification shade. The card
+shows the active stage and remaining time, with Pause and Resume actions that
+control the live timer without opening the app.
+
 ## Platform-specific launcher icons — 2026-08-28 05:39
 
 Android, iOS, web, Windows, macOS, and Linux now use their respective Cyclocks
