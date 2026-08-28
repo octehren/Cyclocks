@@ -118,7 +118,7 @@ class MyApp extends StatelessWidget {
           return MaterialApp(
             navigatorKey: cyclockNavigatorKey,
             navigatorObservers: [cyclockRouteObserver],
-            title: 'Cyclock',
+            title: 'Cyclocks',
             theme: settings.isDarkMode
                 ? AppTheme.darkTheme
                 : AppTheme.lightTheme,

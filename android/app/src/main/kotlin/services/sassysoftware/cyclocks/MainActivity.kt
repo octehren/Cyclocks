@@ -1,4 +1,4 @@
-package com.example.cyclocks
+package services.sassysoftware.cyclocks
 
 import android.content.Intent
 import android.net.Uri
@@ -103,7 +103,9 @@ class MainActivity : FlutterActivity() {
         )
 
     private companion object {
-        const val FLOATING_OVERLAY_CHANNEL = "com.example.cyclocks/floating_overlay"
-        const val ANDROID_PERMISSIONS_CHANNEL = "com.example.cyclocks/android_permissions"
+        const val FLOATING_OVERLAY_CHANNEL =
+            "services.sassysoftware.cyclocks/floating_overlay"
+        const val ANDROID_PERMISSIONS_CHANNEL =
+            "services.sassysoftware.cyclocks/android_permissions"
     }
 }

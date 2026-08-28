@@ -1,4 +1,4 @@
-package com.example.cyclocks
+package services.sassysoftware.cyclocks
 
 import android.app.Activity
 import android.content.Context

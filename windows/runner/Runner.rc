@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "cyclock" "\0"
+            VALUE "CompanyName", "services.sassysoftware" "\0"
+            VALUE "FileDescription", "Cyclocks" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "cyclock" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "cyclock.exe" "\0"
-            VALUE "ProductName", "cyclock" "\0"
+            VALUE "InternalName", "cyclocks" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2025 Sassy Software Services. All rights reserved." "\0"
+            VALUE "OriginalFilename", "cyclocks.exe" "\0"
+            VALUE "ProductName", "Cyclocks" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

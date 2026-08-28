@@ -3,20 +3,23 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const packagePath =
+      'android/app/src/main/kotlin/services/sassysoftware/cyclocks';
+
   test('Android floating control declares and requests overlay access', () {
     final manifest = File(
       'android/app/src/main/AndroidManifest.xml',
     ).readAsStringSync();
-    final activity = File(
-      'android/app/src/main/kotlin/com/example/cyclocks/MainActivity.kt',
-    ).readAsStringSync();
+    final activity = File('$packagePath/MainActivity.kt').readAsStringSync();
     final overlay = File(
-      'android/app/src/main/kotlin/com/example/cyclocks/'
-      'CyclockFloatingOverlay.kt',
+      '$packagePath/CyclockFloatingOverlay.kt',
     ).readAsStringSync();
 
     expect(manifest, contains('android.permission.SYSTEM_ALERT_WINDOW'));
-    expect(activity, contains('com.example.cyclocks/floating_overlay'));
+    expect(
+      activity,
+      contains('services.sassysoftware.cyclocks/floating_overlay'),
+    );
     expect(overlay, contains('Settings.canDrawOverlays'));
     expect(overlay, contains('Settings.ACTION_MANAGE_OVERLAY_PERMISSION'));
     expect(overlay, contains('fun openPermissionSettings(activity: Activity)'));
@@ -25,8 +28,7 @@ void main() {
 
   test('floating control distinguishes drag, single tap, and double tap', () {
     final overlay = File(
-      'android/app/src/main/kotlin/com/example/cyclocks/'
-      'CyclockFloatingOverlay.kt',
+      '$packagePath/CyclockFloatingOverlay.kt',
     ).readAsStringSync();
 
     expect(overlay, contains('onSingleTapConfirmed'));
@@ -38,8 +40,7 @@ void main() {
 
   test('floating control displays a centered, enlarged session icon', () {
     final overlay = File(
-      'android/app/src/main/kotlin/com/example/cyclocks/'
-      'CyclockFloatingOverlay.kt',
+      '$packagePath/CyclockFloatingOverlay.kt',
     ).readAsStringSync();
 
     expect(overlay, contains('OVERLAY_DIAMETER_DP = 64'));

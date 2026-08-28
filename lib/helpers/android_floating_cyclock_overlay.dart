@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const String floatingCyclockOverlayChannel =
-    'com.example.cyclocks/floating_overlay';
+    'services.sassysoftware.cyclocks/floating_overlay';
 
 enum FloatingCyclockOverlayAction { togglePlayPause, openCyclock }
 

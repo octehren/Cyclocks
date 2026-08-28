@@ -1,6 +1,6 @@
 {
-    "name": "cyclock",
-    "short_name": "cyclock",
+    "name": "Cyclocks",
+    "short_name": "Cyclocks",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

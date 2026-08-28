@@ -1,5 +1,18 @@
 # Changelog
 
+## Sassy Software application identifiers — 2026-08-28 21:37
+
+Android, Linux, iOS, macOS, and Windows metadata now identify Cyclocks as
+`services.sassysoftware.cyclocks`. Android native sources and internal method
+channels moved to the matching organization namespace.
+
+## Consistent Cyclocks application name — 2026-08-28 21:28
+
+The executable, window and launcher titles, web metadata, and Apple bundle names
+now consistently use Cyclocks across every supported platform. Platform
+application identifiers also use the plural name while Cyclock remains the
+singular domain term for an individual timer.
+
 ## Desktop notifications and settings — 2026-08-28 20:54
 
 Linux, macOS, and Windows now show a silent visual notification when each

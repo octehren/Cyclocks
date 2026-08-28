@@ -18,6 +18,10 @@ void main() {
     await tester.pumpWidget(MyApp(database: database));
     await tester.pumpAndSettle();
 
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'Cyclocks',
+    );
     expect(find.text('Cyclocks'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.byIcon(Icons.settings), findsOneWidget);

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const String androidPermissionsChannel =
-    'com.example.cyclocks/android_permissions';
+    'services.sassysoftware.cyclocks/android_permissions';
 
 class AndroidPermissionSettings {
   AndroidPermissionSettings({MethodChannel? channel})

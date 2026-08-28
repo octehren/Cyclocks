@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.cyclocks"
+    namespace = "services.sassysoftware.cyclocks"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.cyclocks"
+        applicationId = "services.sassysoftware.cyclocks"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
