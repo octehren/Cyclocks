@@ -1,5 +1,19 @@
 # Changelog
 
+## Android permission visibility and startup flow — 2026-08-28 15:48
+
+Android Settings now reports current notification, overlay, and exact-alarm
+access with an explanation of each feature. The first Cyclock waits for the
+overlay decision before starting, remembers that choice in Drift, and uses a
+visible silent notification channel for its status-bar control icon.
+
+## Reliable Android release notifications — 2026-08-28 14:49
+
+Android release builds now retain the notification action icons and the Gson
+metadata needed to restore scheduled notifications. Starting a Cyclock no
+longer crashes after release optimization removes dynamically used resources or
+generic type information.
+
 ## Larger Android session icons — 2026-08-28 13:33
 
 The floating Cyclock control now shows its central glyph at roughly twice its

@@ -41,3 +41,44 @@ Use `flutter_test`; name files `<subject>_test.dart` and group tests around obse
 ## Commit & Pull Request Guidelines
 
 Recent commits use short, lowercase, action-oriented summaries such as `added notification logic` and occasionally a `fix:` prefix. Follow that style, keep each commit focused, and explain schema or platform changes in the body. Pull requests should state the user-visible result, list tested platforms and commands, link relevant issues, and include screenshots or recordings for UI changes. Call out database migrations, new permissions, and asset or dependency changes explicitly.
+
+## Platform-Dependent Features and Permission Rules
+
+Notification and permission behavior is platform-dependent. Any LLM or other
+agent working in this repository must first determine whether a change applies
+to one platform, several platforms, or all platforms. Do not generalize an
+Android permission, lifecycle, packaging, or notification rule to the shared
+Flutter application without verifying the other platform implementations.
+
+- Android notification controls depend on `POST_NOTIFICATIONS`, foreground
+  service declarations, the `specialUse` service type, notification-channel
+  importance, and drawable resources referenced dynamically by name. Channel
+  IDs are persistent Android API contracts; use a new ID when changing immutable
+  channel behavior. Release builds must preserve notification icons and Gson
+  `TypeToken` metadata through `keep.xml` and ProGuard/R8 rules.
+- Android exact stage alerts depend on exact-alarm access and the scheduled
+  notification receivers declared in the Android manifest.
+- Android floating controls depend on `SYSTEM_ALERT_WINDOW`, lifecycle state,
+  the native method channel, and the nullable Drift setting
+  `android_overlay_permission_request_accepted`. Other platforms must not show
+  the Android overlay prompt or Permissions settings tab.
+- Android timer audio uses the alarm/sonification audio route. Linux audio uses
+  the documented GStreamer and PulseAudio/PipeWire setup. Do not assume audio
+  routing fixes apply across platforms.
+- Notification initialization and permission models differ across Android,
+  iOS, macOS, and Linux. Verify the relevant plugin API and native manifest or
+  entitlement requirements before changing shared notification code.
+- Database connections are platform-specific under `lib/data/connection/`;
+  Drift schema and migration changes are shared unless explicitly isolated.
+- Launcher, status, notification, and bundle icons have separate
+  platform-specific generation and packaging paths.
+- Desktop keyboard shortcuts and window behavior must remain gated to desktop
+  platforms; mobile lifecycle and permission flows must remain gated to their
+  supported mobile platform.
+
+Before refactoring or creating features and tests, explicitly check platform
+scope, preserve platform guards, and cover both the affected platform behavior
+and the unaffected-platform behavior where practical. A test that only checks
+source files exist is not sufficient for platform packaging rules; verify the
+built artifact when resources, manifests, shrinking, or native registration are
+involved.

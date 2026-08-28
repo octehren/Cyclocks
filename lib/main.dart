@@ -8,6 +8,7 @@ import 'package:cyclocks/helpers/cyclock_notification_service.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
 import 'package:cyclocks/presentation/widgets/cyclock_app_chrome.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
+import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/settings_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 
@@ -22,14 +23,30 @@ void main() async {
 
   await DatabaseHelper.initializeDefaultCyclocks(database);
 
-  runApp(MyApp(database: database));
+  final androidPermissionController = AndroidPermissionController(
+    database: database,
+  );
+  await androidPermissionController.initialize();
+
+  runApp(
+    MyApp(
+      database: database,
+      androidPermissionController: androidPermissionController,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
   final AppDatabase database;
   final CyclockSessionController? sessionController;
+  final AndroidPermissionController? androidPermissionController;
 
-  const MyApp({super.key, required this.database, this.sessionController});
+  const MyApp({
+    super.key,
+    required this.database,
+    this.sessionController,
+    this.androidPermissionController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +58,20 @@ class MyApp extends StatelessWidget {
             value: sessionController!,
           );
 
+    final permissionProvider = androidPermissionController == null
+        ? ChangeNotifierProvider<AndroidPermissionController>(
+            create: (_) =>
+                AndroidPermissionController(database: database)..initialize(),
+          )
+        : ChangeNotifierProvider<AndroidPermissionController>.value(
+            value: androidPermissionController!,
+          );
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         sessionProvider,
+        permissionProvider,
       ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, child) {

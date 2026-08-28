@@ -21,6 +21,12 @@ void main() {
         );
 
         expect(details.icon, cyclockSmallIconResource);
+        expect(details.channelId, activeCyclockNotificationChannelId);
+        expect(details.importance, Importance.defaultImportance);
+        expect(details.priority, Priority.defaultPriority);
+        expect(details.playSound, isFalse);
+        expect(details.enableVibration, isFalse);
+        expect(details.silent, isFalse);
         expect(details.styleInformation, isA<MediaStyleInformation>());
         expect(details.ongoing, isTrue);
         expect(details.autoCancel, isFalse);
@@ -87,6 +93,26 @@ void main() {
     expect(manifest, contains('ActionBroadcastReceiver'));
     expect(manifest, contains('ScheduledNotificationReceiver'));
     expect(manifest, contains('ScheduledNotificationBootReceiver'));
+  });
+
+  test('Android release keeps notification resources and Gson metadata', () {
+    final keepResources = File(
+      'android/app/src/main/res/raw/keep.xml',
+    ).readAsStringSync();
+    final proguardRules = File(
+      'android/app/proguard-rules.pro',
+    ).readAsStringSync();
+    final appGradle = File('android/app/build.gradle.kts').readAsStringSync();
+
+    expect(keepResources, contains('@drawable/small_icon'));
+    expect(keepResources, contains('@drawable/ic_play'));
+    expect(keepResources, contains('@drawable/ic_pause'));
+    expect(proguardRules, contains('-keepattributes Signature'));
+    expect(
+      proguardRules,
+      contains('extends com.google.gson.reflect.TypeToken'),
+    );
+    expect(appGradle, contains('"proguard-rules.pro"'));
   });
 
   test('Android packages a large status icon at every density', () async {

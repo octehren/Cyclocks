@@ -19,7 +19,10 @@ import 'package:flutter/foundation.dart'; // Detect Platform
 import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart';
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
+import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:provider/provider.dart';
+
+enum _OverlayPermissionResponse { notNow, openSettings }
 
 class CyclockRunningScreen extends StatefulWidget {
   final AppDatabase database;
@@ -59,6 +62,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
 
   bool _isRunning = false; // Is the timer currently ticking?
   bool _isPaused = false;
+  bool _isStarting = false;
   int _currentCycle = 0; // Tracks global loops if "Repeat Indefinitely" is on
   int _lastCompletionSerial = 0;
 
@@ -129,8 +133,64 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // CONTROL LOGIC
   // ---------------------------------------------------------------------------
 
-  void _startTimer() {
-    _session.start();
+  Future<void> _startTimer() async {
+    if (_isStarting) return;
+    setState(() => _isStarting = true);
+
+    var shouldStart = true;
+    try {
+      final permissions = context.read<AndroidPermissionController>();
+      await permissions.refresh();
+      if (!mounted) return;
+
+      if (permissions.shouldPromptForOverlayPermission) {
+        final response = await showDialog<_OverlayPermissionResponse>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Enable floating Cyclock control?'),
+            content: const Text(
+              'Android requires “Display over other apps” access to show the '
+              'floating control while Cyclocks is in the background. You can '
+              'continue without it and use the notification controls instead.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(context, _OverlayPermissionResponse.notNow),
+                child: const Text('Not now'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  context,
+                  _OverlayPermissionResponse.openSettings,
+                ),
+                child: const Text('Open settings'),
+              ),
+            ],
+          ),
+        );
+        if (response == null) {
+          shouldStart = false;
+        } else if (response == _OverlayPermissionResponse.notNow) {
+          await permissions.recordOverlayPermissionResponse(accepted: false);
+        } else {
+          await permissions.recordOverlayPermissionResponse(accepted: true);
+          await permissions.openOverlayPermissionSettings();
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save permission choice: $error')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isStarting = false);
+        if (shouldStart) _session.start();
+      }
+    }
   }
 
   void _pauseTimer() {
@@ -490,7 +550,11 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                   if (_isPaused)
                     _buildButton('Resume', Colors.blue, _resumeTimer),
                   if (!_isRunning && !_isPaused)
-                    _buildButton('Start', Colors.green, _startTimer),
+                    _buildButton(
+                      _isStarting ? 'Starting…' : 'Start',
+                      Colors.green,
+                      _isStarting ? null : _startTimer,
+                    ),
                 ],
               ),
             ),
@@ -500,7 +564,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
     );
   }
 
-  Widget _buildButton(String text, Color color, VoidCallback onTap) {
+  Widget _buildButton(String text, Color color, VoidCallback? onTap) {
     return ElevatedButton(
       onPressed: onTap,
       style: ElevatedButton.styleFrom(

@@ -1,131 +1,134 @@
+import 'dart:async';
+
+import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
+import 'package:cyclocks/presentation/screens/instructions_screen.dart';
+import 'package:cyclocks/providers/android_permission_controller.dart';
+import 'package:cyclocks/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-//import 'package:file_picker/file_picker.dart';
-import 'package:cyclocks/data/database.dart';
-import 'package:cyclocks/providers/settings_provider.dart';
-import 'package:cyclocks/presentation/screens/instructions_screen.dart';
-import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart'; // both creates & edits
 
 class SettingsScreen extends StatelessWidget {
-  final AppDatabase database;
-  
   const SettingsScreen({super.key, required this.database});
-  
+
+  final AppDatabase database;
+
   @override
   Widget build(BuildContext context) {
-    final settings = Provider.of<SettingsProvider>(context);
-    
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Instructions Button
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.help_outline),
-              title: const Text('Instructions'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const InstructionsScreen(),
-                  ),
-                );
-              },
-            ),
+    final settings = context.watch<SettingsProvider>();
+    final permissions = context.read<AndroidPermissionController>();
+
+    if (!permissions.isSupported) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Settings')),
+        body: _GeneralSettings(database: database, settings: settings),
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Settings'),
+          bottom: TabBar(
+            onTap: (index) {
+              if (index == 1) unawaited(permissions.refresh());
+            },
+            tabs: const [
+              Tab(text: 'General'),
+              Tab(text: 'Permissions'),
+            ],
           ),
-          
-          const SizedBox(height: 16),
-          
-          // Create New Cyclock Button
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.add_circle_outline),
-              title: const Text('Create New Cyclock'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                // Navigate to Cyclock Creation Screen
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CyclockEditScreen(database: database),
-                  ),
-                );
-              },
-            ),
-          ),
-          
-          const SizedBox(height: 24),
-          const Text(
-            'App Settings',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          
-          // Dark Mode Switch
-          Card(
-            child: SwitchListTile(
-              title: const Text('Dark Mode'),
-              value: settings.isDarkMode,
-              onChanged: settings.toggleDarkMode,
-              secondary: const Icon(Icons.dark_mode),
-            ),
-          ),
-          
-          // Language Selection
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.language),
-              title: const Text('Language'),
-              subtitle: const Text('English'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                _showLanguageDialog(context, settings);
-              },
-            ),
-          ),
-          
-          const SizedBox(height: 24),
-          const Text(
-            'Data Management',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          
-          // Export Data
-          // Card(
-          //   child: ListTile(
-          //     leading: const Icon(Icons.upload_file),
-          //     title: const Text('Export Cyclocks Data'),
-          //     onTap: _exportData,
-          //   ),
-          // ),
-          
-          // // Import Data
-          // Card(
-          //   child: ListTile(
-          //     leading: const Icon(Icons.install_desktop),
-          //     title: const Text('Import Cyclocks Data'),
-          //     onTap: () => _importData(context),
-          //   ),
-          // ),
-        ],
+        ),
+        body: TabBarView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            _GeneralSettings(database: database, settings: settings),
+            const _AndroidPermissionsTab(),
+          ],
+        ),
       ),
     );
   }
-  
-  void _showLanguageDialog(BuildContext context, SettingsProvider settings) {
-    showDialog(
+}
+
+class _GeneralSettings extends StatelessWidget {
+  const _GeneralSettings({required this.database, required this.settings});
+
+  final AppDatabase database;
+  final SettingsProvider settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: const Text('Instructions'),
+            trailing: const Icon(Icons.arrow_forward_ios),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const InstructionsScreen(),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Create New Cyclock'),
+            trailing: const Icon(Icons.arrow_forward_ios),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CyclockEditScreen(database: database),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'App Settings',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: SwitchListTile(
+            title: const Text('Dark Mode'),
+            value: settings.isDarkMode,
+            onChanged: settings.toggleDarkMode,
+            secondary: const Icon(Icons.dark_mode),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.language),
+            title: const Text('Language'),
+            subtitle: const Text('English'),
+            trailing: const Icon(Icons.arrow_forward_ios),
+            onTap: () => _showLanguageDialog(context),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'Data Management',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  void _showLanguageDialog(BuildContext context) {
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Select Language'),
@@ -148,34 +151,161 @@ class SettingsScreen extends StatelessWidget {
                 Navigator.pop(context);
               },
             ),
-            // Add more languages as needed
           ],
         ),
       ),
     );
   }
-  
-  //Future<void> _exportData() async {
-    // TODO: Implement data export functionality
-    // ScaffoldMessenger.of( navigatorKey.currentContext!).showSnackBar(
-    //   const SnackBar(content: Text('Export functionality - TODO')),
-    // );
-  //}
-  
-  // Future<void> _importData(BuildContext context) async {
-  //   try {
-  //     FilePickerResult? result = await FilePicker.platform.pickFiles();
-      
-  //     if (result != null) {
-  //       // TODO: Implement data import functionality
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         const SnackBar(content: Text('Import functionality - TODO')),
-  //       );
-  //     }
-  //   } catch (e) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text('Error importing data: $e')),
-  //     );
-  //   }
-  // }
+}
+
+class _AndroidPermissionsTab extends StatelessWidget {
+  const _AndroidPermissionsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AndroidPermissionController>(
+      builder: (context, permissions, _) => ListView(
+        key: const Key('androidPermissionsTab'),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Cyclocks checks these Android permissions when the app '
+                  'starts and whenever this tab is opened.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              IconButton(
+                key: const Key('refreshAndroidPermissions'),
+                tooltip: 'Refresh permissions',
+                onPressed: permissions.isRefreshing
+                    ? null
+                    : () => unawaited(permissions.refresh()),
+                icon: permissions.isRefreshing
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _PermissionCard(
+            statusKey: const Key('notificationPermissionStatus'),
+            icon: Icons.notifications_active_outlined,
+            title: 'Notifications',
+            granted: permissions.notificationsGranted,
+            explanation:
+                'Required to show the active Cyclock status-bar icon, '
+                'countdown, stage alerts, and Pause or Resume controls while '
+                'the app is not in front.',
+          ),
+          _PermissionCard(
+            statusKey: const Key('overlayPermissionStatus'),
+            icon: Icons.picture_in_picture_alt_outlined,
+            title: 'Display over other apps',
+            granted: permissions.overlayGranted,
+            explanation:
+                'Required only for the optional floating Cyclock control that '
+                'appears over other apps. Notification controls remain '
+                'available without it.',
+          ),
+          _PermissionCard(
+            statusKey: const Key('exactAlarmPermissionStatus'),
+            icon: Icons.alarm_outlined,
+            title: 'Alarms and reminders',
+            granted: permissions.exactAlarmsGranted,
+            explanation:
+                'Required to deliver stage-end alerts at the requested time, '
+                'including while Android is idle or conserving battery.',
+          ),
+          if (permissions.lastError != null)
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Could not refresh Android permissions. Try again.\n'
+                  '${permissions.lastError}',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionCard extends StatelessWidget {
+  const _PermissionCard({
+    required this.statusKey,
+    required this.icon,
+    required this.title,
+    required this.granted,
+    required this.explanation,
+  });
+
+  final Key statusKey;
+  final IconData icon;
+  final String title;
+  final bool? granted;
+  final String explanation;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final status = switch (granted) {
+      true => 'Granted',
+      false => 'Not granted',
+      null => 'Checking…',
+    };
+    final statusColor = switch (granted) {
+      true => Colors.green,
+      false => colorScheme.error,
+      null => colorScheme.outline,
+    };
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 28),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      Text(
+                        status,
+                        key: statusKey,
+                        style: TextStyle(
+                          color: statusColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(explanation),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

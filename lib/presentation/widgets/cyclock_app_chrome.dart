@@ -5,6 +5,7 @@ import 'package:cyclocks/helpers/android_floating_cyclock_overlay.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
 import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
 import 'package:cyclocks/presentation/widgets/active_cyclock_mini_player.dart';
+import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -26,9 +27,9 @@ class CyclockAppChrome extends StatefulWidget {
 class _CyclockAppChromeState extends State<CyclockAppChrome>
     with WidgetsBindingObserver {
   CyclockSessionController? _session;
+  AndroidPermissionController? _permissions;
   StreamSubscription<FloatingCyclockOverlayAction>? _overlayActions;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
-  bool _permissionPromptedForSession = false;
 
   @override
   void initState() {
@@ -44,16 +45,21 @@ class _CyclockAppChromeState extends State<CyclockAppChrome>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _permissions = context.read<AndroidPermissionController>();
     final nextSession = context.read<CyclockSessionController>();
     if (identical(nextSession, _session)) return;
     _session?.removeListener(_handleSessionChanged);
     _session = nextSession;
     _session!.addListener(_handleSessionChanged);
+    _syncSystemOverlay();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycleState = state;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_permissions?.refresh());
+    }
     _syncSystemOverlay();
   }
 
@@ -61,47 +67,7 @@ class _CyclockAppChromeState extends State<CyclockAppChrome>
     final session = _session;
     if (session == null) return;
 
-    if (!session.hasActiveCyclock) {
-      _permissionPromptedForSession = false;
-    } else if (!_permissionPromptedForSession) {
-      _permissionPromptedForSession = true;
-      unawaited(_offerOverlayPermission());
-    }
     _syncSystemOverlay();
-  }
-
-  Future<void> _offerOverlayPermission() async {
-    if (!androidFloatingCyclockOverlay.isSupported ||
-        await androidFloatingCyclockOverlay.hasPermission()) {
-      return;
-    }
-
-    final dialogContext = cyclockNavigatorKey.currentContext;
-    if (dialogContext == null || !dialogContext.mounted) return;
-    final allow = await showDialog<bool>(
-      context: dialogContext,
-      builder: (context) => AlertDialog(
-        title: const Text('Enable floating Cyclock control?'),
-        content: const Text(
-          'Android requires “Display over other apps” access to show the '
-          'floating control while Cyclocks is in the background. You can '
-          'continue without it and use the notification controls instead.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Open settings'),
-          ),
-        ],
-      ),
-    );
-    if (allow ?? false) {
-      await androidFloatingCyclockOverlay.requestPermission();
-    }
   }
 
   void _handleOverlayAction(FloatingCyclockOverlayAction action) {

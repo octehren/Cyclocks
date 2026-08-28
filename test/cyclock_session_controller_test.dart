@@ -5,16 +5,21 @@ import 'package:cyclocks/helpers/timer_engine.dart';
 import 'package:cyclocks/main.dart';
 import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
 import 'package:cyclocks/presentation/widgets/active_cyclock_mini_player.dart';
+import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'support/fake_android_permission_gateway.dart';
+
 void main() {
   late AppDatabase database;
   late FakeCyclockTimerEngine engine;
   late CyclockSessionController session;
+  late FakeAndroidPermissionGateway permissionGateway;
+  late AndroidPermissionController permissions;
 
   setUp(() async {
     database = AppDatabase.namedConstructorForTestingOnly(
@@ -26,10 +31,17 @@ void main() {
       database: database,
       timerEngineFactory: () => engine,
     );
+    permissionGateway = FakeAndroidPermissionGateway();
+    permissions = AndroidPermissionController(
+      database: database,
+      gateway: permissionGateway,
+    );
+    await permissions.initialize();
   });
 
   tearDown(() async {
     session.dispose();
+    permissions.dispose();
     await database.close();
   });
 
@@ -167,6 +179,83 @@ void main() {
     expect(find.byKey(const Key('activeCyclockMiniPlayer')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('first Android start waits for the overlay prompt response', (
+    tester,
+  ) async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(pomodoro);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: permissions),
+        ],
+        child: MaterialApp(
+          home: CyclockRunningScreen(database: database, cyclock: pomodoro),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Enable floating Cyclock control?'), findsOneWidget);
+    expect(engine.isRunning, isFalse);
+
+    await tester.tap(find.text('Not now'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(engine.isRunning, isTrue);
+    expect(
+      await database.appSettingsDao
+          .getAndroidOverlayPermissionRequestAccepted(),
+      isFalse,
+    );
+  });
+
+  testWidgets('Open settings records acceptance before starting', (
+    tester,
+  ) async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(pomodoro);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: permissions),
+        ],
+        child: MaterialApp(
+          home: CyclockRunningScreen(database: database, cyclock: pomodoro),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(engine.isRunning, isFalse);
+
+    await tester.tap(find.text('Open settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(permissionGateway.openOverlaySettingsCount, 1);
+    expect(
+      await database.appSettingsDao
+          .getAndroidOverlayPermissionRequestAccepted(),
+      isTrue,
+    );
+    expect(engine.isRunning, isTrue);
   });
 }
 

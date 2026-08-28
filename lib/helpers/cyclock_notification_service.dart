@@ -9,6 +9,8 @@ import 'package:timezone/timezone.dart' as tz;
 const int cyclockStageEndNotificationId = 0;
 const int activeCyclockNotificationId = 1001;
 const String cyclockSmallIconResource = 'small_icon';
+const String activeCyclockNotificationChannelId =
+    'active_cyclock_status_channel';
 const String pauseCyclockActionId = 'pause_cyclock';
 const String resumeCyclockActionId = 'resume_cyclock';
 
@@ -45,18 +47,17 @@ AndroidNotificationDetails activeCyclockNotificationDetails({
   final actionIcon = isPaused ? 'ic_play' : 'ic_pause';
 
   return AndroidNotificationDetails(
-    'active_cyclock_channel',
+    activeCyclockNotificationChannelId,
     'Active Cyclock',
     channelDescription: 'Controls for the currently active Cyclock',
     icon: cyclockSmallIconResource,
-    importance: Importance.low,
-    priority: Priority.low,
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
     styleInformation: const MediaStyleInformation(),
     playSound: false,
     enableVibration: false,
     autoCancel: false,
     ongoing: true,
-    silent: true,
     onlyAlertOnce: true,
     showWhen: !isPaused,
     when: isPaused ? null : stageEndTime.millisecondsSinceEpoch,
@@ -244,6 +245,16 @@ class CyclockNotificationService implements CyclockNotifications {
   @override
   Future<void> cancelStageEnd() {
     return _plugin.cancel(cyclockStageEndNotificationId);
+  }
+
+  Future<bool> areAndroidNotificationsEnabled() async {
+    if (!_isAndroid) return false;
+    return await _androidPlugin?.areNotificationsEnabled() ?? false;
+  }
+
+  Future<bool> canScheduleExactAndroidNotifications() async {
+    if (!_isAndroid) return false;
+    return await _androidPlugin?.canScheduleExactNotifications() ?? false;
   }
 
   bool get _isAndroid =>
