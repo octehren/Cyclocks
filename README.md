@@ -44,18 +44,12 @@ sudo pacman -S gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-p
 
 ### Linux Install
 
+The installer always creates a Linux release build, moves its bundle to
+`/opt/cyclocks`, and resets `/usr/bin/cyclocks` to point to the installed
+binary. It requests `sudo` access for the system paths.
+
 ```bash
-Linux Install:
-```bash
-# For linux, use release build, run with 'flutter run -d linux' when debugging;
-# Should output to build/linux/x64/release/bundle/<cyclocks_dir>
-flutter build linux --release
-# Copy cyclocks's build directory to /opt:
-sudo rm -rf /opt/cyclocks/ && sudo cp -r build/linux/x64/release/bundle/ /opt/cyclocks
-# Create symbolic link to binary & add it to default binary paths:
-sudo rm /usr/bin/cyclocks && sudo ln -s /opt/cyclocks/cyclocks /usr/bin/cyclocks
-# If needed, create a cyclocks .desktop file to add to launchers & etc:
-touch ~/.local/share/applications/cyclocks.desktop
+./install_linux.sh
 ```
 
 ## SUMMARY OF CHANGES

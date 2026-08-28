@@ -1,5 +1,11 @@
 # Changelog
 
+## Repeatable Linux release installation — 2026-08-29 00:50
+
+`install_linux.sh` now builds only the Linux release bundle, replaces the
+installation under `/opt/cyclocks`, and resets the `/usr/bin/cyclocks` symlink.
+The README uses the script as the documented system-install workflow.
+
 ## Cycle-colored vector mini-player — 2026-08-29 00:39
 
 The active Cyclock mini-player now renders a scalable vector version of the
