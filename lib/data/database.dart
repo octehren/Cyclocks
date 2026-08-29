@@ -1,14 +1,9 @@
-// Conditional imports remain the same
 import 'package:cyclocks/data/connection/unsupported.dart'
     if (dart.library.html) 'package:cyclocks/data/connection/web.dart'
     if (dart.library.io) 'package:cyclocks/data/connection/native.dart'
     as db_connection;
 
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-import 'dart:io';
 part 'database.g.dart';
 
 const String androidOverlayPermissionRequestAcceptedSetting =
@@ -169,7 +164,7 @@ class AppSettingsDao extends DatabaseAccessor<AppDatabase>
   daos: [CyclocksDao, CyclesDao, TimerStagesDao, AppSettingsDao],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase() : super(db_connection.openConnection());
 
   @override
   int get schemaVersion => 5;
@@ -207,7 +202,6 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  // A private constructor ensures that this class can only be instantiated from within this file.
   AppDatabase._internal() : super(db_connection.openConnection());
 
   // As the name implies, a constructor meant for testing purposes only.
@@ -215,12 +209,4 @@ class AppDatabase extends _$AppDatabase {
 
   // Singleton.
   static final AppDatabase instance = AppDatabase._internal();
-}
-
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'cyclocks_db.sqlite'));
-    return NativeDatabase(file);
-  });
 }

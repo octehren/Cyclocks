@@ -33,6 +33,7 @@ digest.txt
 .pub/
 /build/
 /coverage/
+web/drift_worker.dart.js.deps
 
 # Symbolication related
 app.*.symbols

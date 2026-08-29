@@ -53,5 +53,7 @@
 	</array>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>We need notifications to alert you when a timer finishes.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Cyclocks uses the camera to scan Cyclock backup QR codes.</string>
 </dict>
 </plist>

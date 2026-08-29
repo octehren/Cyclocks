@@ -2,6 +2,7 @@ import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/android_permission_gateway.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
+import 'package:cyclocks/helpers/cyclocks_qr_platform.dart';
 import 'package:cyclocks/helpers/desktop_notification_permission_gateway.dart';
 import 'package:cyclocks/presentation/screens/settings_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
@@ -170,6 +171,60 @@ void main() {
     );
     expect(find.byKey(const Key('exportCyclocksData')), findsOneWidget);
     expect(find.byKey(const Key('importCyclocksData')), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('scanCyclocksQr')), findsOneWidget);
+    expect(find.byKey(const Key('showCyclocksQr')), findsNothing);
+    expect(find.text(cyclocksBackupDisclaimer), findsOneWidget);
+  });
+
+  testWidgets('Data Management exposes only the assigned QR platform role', (
+    tester,
+  ) async {
+    final database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    final permissions = AndroidPermissionController(
+      database: database,
+      gateway: FakeAndroidPermissionGateway(supported: false),
+    );
+    final desktopPermissions = DesktopNotificationPermissionController(
+      gateway: FakeDesktopNotificationPermissionGateway(supported: false),
+    );
+    final notificationSettings = await _createNotificationSettings();
+    addTearDown(() async {
+      permissions.dispose();
+      desktopPermissions.dispose();
+      notificationSettings.dispose();
+      await database.close();
+    });
+
+    Widget app(CyclocksQrRole role) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider.value(value: permissions),
+        ChangeNotifierProvider.value(value: desktopPermissions),
+        ChangeNotifierProvider.value(value: notificationSettings),
+      ],
+      child: MaterialApp(
+        home: SettingsScreen(database: database, qrRole: role),
+      ),
+    );
+
+    await tester.pumpWidget(app(CyclocksQrRole.scan));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('scanCyclocksQr')),
+      250,
+    );
+    expect(find.byKey(const Key('scanCyclocksQr')), findsOneWidget);
+    expect(find.byKey(const Key('showCyclocksQr')), findsNothing);
+    expect(find.text('Scan Cyclocks QR code'), findsOneWidget);
+
+    await tester.pumpWidget(app(CyclocksQrRole.unavailable));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('scanCyclocksQr')), findsNothing);
+    expect(find.byKey(const Key('showCyclocksQr')), findsNothing);
     expect(find.text(cyclocksBackupDisclaimer), findsOneWidget);
   });
 

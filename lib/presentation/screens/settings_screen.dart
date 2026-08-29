@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
+import 'package:cyclocks/helpers/cyclocks_qr_platform.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
+import 'package:cyclocks/presentation/screens/cyclocks_qr_display_screen.dart';
+import 'package:cyclocks/presentation/screens/cyclocks_qr_scanner_screen.dart';
 import 'package:cyclocks/presentation/screens/instructions_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/desktop_notification_permission_controller.dart';
@@ -17,10 +20,12 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.database,
     this.backupFileGateway,
+    this.qrRole,
   });
 
   final AppDatabase database;
   final CyclocksBackupFileGateway? backupFileGateway;
+  final CyclocksQrRole? qrRole;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +41,7 @@ class SettingsScreen extends StatelessWidget {
           database: database,
           settings: settings,
           backupFileGateway: backupFileGateway,
+          qrRole: qrRole,
         ),
       );
     }
@@ -69,6 +75,7 @@ class SettingsScreen extends StatelessWidget {
               database: database,
               settings: settings,
               backupFileGateway: backupFileGateway,
+              qrRole: qrRole,
             ),
             if (androidPermissions.isSupported)
               const _AndroidPermissionsTab()
@@ -88,11 +95,13 @@ class _GeneralSettings extends StatefulWidget {
     required this.database,
     required this.settings,
     required this.backupFileGateway,
+    required this.qrRole,
   });
 
   final AppDatabase database;
   final SettingsProvider settings;
   final CyclocksBackupFileGateway? backupFileGateway;
+  final CyclocksQrRole? qrRole;
 
   @override
   State<_GeneralSettings> createState() => _GeneralSettingsState();
@@ -113,6 +122,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final qrRole = widget.qrRole ?? cyclocksQrRoleFor();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -211,6 +221,37 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
                     ? null
                     : () => unawaited(_importCyclocks()),
               ),
+              if (qrRole != CyclocksQrRole.unavailable) ...[
+                const Divider(height: 1),
+                ListTile(
+                  key: Key(
+                    qrRole == CyclocksQrRole.display
+                        ? 'showCyclocksQr'
+                        : 'scanCyclocksQr',
+                  ),
+                  leading: Icon(
+                    qrRole == CyclocksQrRole.display
+                        ? Icons.qr_code_2
+                        : Icons.qr_code_scanner,
+                  ),
+                  title: Text(
+                    qrRole == CyclocksQrRole.display
+                        ? 'Show Cyclocks QR code'
+                        : 'Scan Cyclocks QR code',
+                  ),
+                  subtitle: Text(
+                    qrRole == CyclocksQrRole.display
+                        ? 'Let an Android or iOS device scan this Cyclock data.'
+                        : 'Merge Cyclock data shown on a desktop or web device.',
+                  ),
+                  trailing: _isManagingData
+                      ? null
+                      : const Icon(Icons.arrow_forward_ios),
+                  onTap: _isManagingData
+                      ? null
+                      : () => unawaited(_openQrTransfer(qrRole)),
+                ),
+              ],
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
                 child: Text(cyclocksBackupDisclaimer),
@@ -257,14 +298,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
       if (bytes == null) return;
       final result = await _backupService.importBackup(bytes);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Import complete: ${result.added} added, '
-            '${result.replaced} replaced, and ${result.kept} kept.',
-          ),
-        ),
-      );
+      _showImportResult(result);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -273,6 +307,52 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
     } finally {
       if (mounted) setState(() => _isManagingData = false);
     }
+  }
+
+  Future<void> _openQrTransfer(CyclocksQrRole role) async {
+    if (role == CyclocksQrRole.display) {
+      setState(() => _isManagingData = true);
+      try {
+        final backup = await _backupService.createBackup();
+        if (!mounted) return;
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CyclocksQrDisplayScreen(backup: backup),
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not create Cyclocks QR data: $error')),
+        );
+      } finally {
+        if (mounted) setState(() => _isManagingData = false);
+      }
+      return;
+    }
+
+    if (role == CyclocksQrRole.scan) {
+      final result = await Navigator.push<CyclocksImportResult>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CyclocksQrScannerScreen(database: database),
+        ),
+      );
+      if (!mounted || result == null) return;
+      _showImportResult(result);
+    }
+  }
+
+  void _showImportResult(CyclocksImportResult result) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Import complete: ${result.added} added, '
+          '${result.replaced} replaced, and ${result.kept} kept.',
+        ),
+      ),
+    );
   }
 
   void _showLanguageDialog(BuildContext context) {

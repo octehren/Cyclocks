@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
+import 'package:cyclocks/helpers/cyclocks_qr_transfer.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +200,58 @@ void main() {
     final cyclock = (await restored.cyclocksDao.getAllCyclocks()).single;
     expect(cyclock.lastEditedAt, 200);
     expect(await _stageName(restored, cyclock), 'Newer duplicate');
+  });
+
+  test('QR round-trip uses the same name and edit-time merge rules', () async {
+    final source = _memoryDatabase();
+    final target = _memoryDatabase();
+    addTearDown(source.close);
+    addTearDown(target.close);
+
+    await _insertCyclock(
+      source,
+      name: 'C0',
+      lastEditedAt: 300,
+      stageName: 'Incoming newer',
+    );
+    await _insertCyclock(
+      source,
+      name: 'C1',
+      lastEditedAt: 100,
+      stageName: 'Incoming older',
+    );
+    await _insertCyclock(
+      target,
+      name: 'C0',
+      lastEditedAt: 200,
+      stageName: 'Local older',
+    );
+    await _insertCyclock(
+      target,
+      name: 'C1',
+      lastEditedAt: 400,
+      stageName: 'Local newer',
+    );
+
+    final backup = await CyclocksBackupService(source).createBackup();
+    final transfer = CyclocksQrTransfer.fromBytes(backup.bytes, chunkSize: 80);
+    final assembler = CyclocksQrAssembler();
+    Uint8List? scannedBytes;
+    for (final frame in transfer.frames.reversed) {
+      scannedBytes = assembler.addFrame(frame).bytes ?? scannedBytes;
+    }
+
+    final result = await CyclocksBackupService(
+      target,
+    ).importBackup(scannedBytes!);
+    final byName = {
+      for (final cyclock in await target.cyclocksDao.getAllCyclocks())
+        cyclock.name: cyclock,
+    };
+    expect(result.replaced, 1);
+    expect(result.kept, 1);
+    expect(await _stageName(target, byName['C0']!), 'Incoming newer');
+    expect(await _stageName(target, byName['C1']!), 'Local newer');
   });
 }
 

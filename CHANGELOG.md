@@ -1,5 +1,13 @@
 # Changelog
 
+## Local QR Cyclock sync — 2026-08-29 13:21
+
+Desktop and web can now present compressed, animated QR frames for a Cyclock
+backup, while Android and iOS scan and assemble them without any server. QR
+imports reuse the same name and last-edited-time merge rules as `.cyclocks`
+files, and the web database bootstrap now ships its required Drift worker and
+SQLite WebAssembly assets.
+
 ## Portable Cyclock backups — 2026-08-29 12:30
 
 Settings can now export all Cyclock definitions to timestamped `.cyclocks`
