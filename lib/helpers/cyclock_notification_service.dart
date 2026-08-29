@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:ui' show IsolateNameServer;
+import 'dart:ui' show IsolateNameServer, Locale;
 
 import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -44,10 +45,12 @@ String desktopCyclockNotificationBody({
   required String stageName,
   required int stageIndex,
   required int stageCount,
+  AppLocalizations? localizations,
 }) {
+  final l10n = localizations ?? englishLocalizations;
   final safeCount = stageCount < 1 ? 1 : stageCount;
   final safeIndex = (stageIndex + 1).clamp(1, safeCount);
-  return '$stageName · $safeIndex out of $safeCount';
+  return '$stageName · ${l10n.outOf(safeIndex, safeCount)}';
 }
 
 NotificationDetails desktopCyclockNotificationDetails() {
@@ -84,15 +87,17 @@ NotificationDetails desktopCyclockNotificationDetails() {
 AndroidNotificationDetails activeCyclockNotificationDetails({
   required bool isPaused,
   required DateTime stageEndTime,
+  AppLocalizations? localizations,
 }) {
+  final l10n = localizations ?? englishLocalizations;
   final actionId = isPaused ? resumeCyclockActionId : pauseCyclockActionId;
-  final actionTitle = isPaused ? 'Resume' : 'Pause';
+  final actionTitle = isPaused ? l10n.resume : l10n.pause;
   final actionIcon = isPaused ? 'ic_play' : 'ic_pause';
 
   return AndroidNotificationDetails(
     activeCyclockNotificationChannelId,
-    'Active Cyclock',
-    channelDescription: 'Controls for the currently active Cyclock',
+    l10n.activeCyclock,
+    channelDescription: l10n.activeCyclockChannelDescription,
     icon: cyclockSmallIconResource,
     importance: Importance.defaultImportance,
     priority: Priority.defaultPriority,
@@ -109,7 +114,7 @@ AndroidNotificationDetails activeCyclockNotificationDetails({
     channelShowBadge: false,
     visibility: NotificationVisibility.public,
     category: AndroidNotificationCategory.transport,
-    subText: isPaused ? 'Paused' : 'Running',
+    subText: isPaused ? l10n.paused : l10n.running,
     actions: <AndroidNotificationAction>[
       AndroidNotificationAction(
         actionId,
@@ -167,6 +172,11 @@ class CyclockNotificationService
   bool _initializationSucceeded = false;
   String? _lastDesktopStepKey;
   bool _desktopStepChangesEnabled = true;
+  AppLocalizations _localizations = englishLocalizations;
+
+  void configureLocale(Locale locale) {
+    _localizations = lookupAppLocalizations(locale);
+  }
 
   @override
   Stream<CyclockNotificationAction> get actions => _actions.stream;
@@ -180,15 +190,15 @@ class CyclockNotificationService
       requestBadgePermission: true,
       requestAlertPermission: true,
     );
-    const linux = LinuxInitializationSettings(
-      defaultActionName: 'Open notification',
+    final linux = LinuxInitializationSettings(
+      defaultActionName: _localizations.openNotification,
     );
     const windows = WindowsInitializationSettings(
       appName: 'Cyclocks',
       appUserModelId: 'Cyclocks.Cyclocks.Desktop.1',
       guid: '4f4b9f7e-4d44-4ebc-bc28-9782f850c191',
     );
-    const settings = InitializationSettings(
+    final settings = InitializationSettings(
       android: android,
       iOS: darwin,
       macOS: darwin,
@@ -266,17 +276,18 @@ class CyclockNotificationService
     if (!_isAndroid) return;
     await _requestAndroidPermissionOnce();
 
-    final status = isPaused ? 'Paused' : 'Running';
+    final status = isPaused ? _localizations.paused : _localizations.running;
     final time = formatNotificationDuration(remainingSeconds);
     final details = activeCyclockNotificationDetails(
       isPaused: isPaused,
       stageEndTime: stageEndTime,
+      localizations: _localizations,
     );
 
     await _androidPlugin?.startForegroundService(
       activeCyclockNotificationId,
       cyclockName,
-      '$stageName · $status · $time remaining',
+      '$stageName · $status · ${_localizations.timeRemaining(time)}',
       notificationDetails: details,
       payload: 'active_cyclock',
       startType: AndroidServiceStartType.startNotSticky,
@@ -316,14 +327,14 @@ class CyclockNotificationService
 
     await _plugin.zonedSchedule(
       cyclockStageEndNotificationId,
-      'Timer Finished',
+      _localizations.timerFinished,
       nextUp,
       tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           'cyclock_timer_channel',
-          'Timer Alerts',
-          channelDescription: 'Alerts when a timer finishes',
+          _localizations.timerAlerts,
+          channelDescription: _localizations.timerAlertsDescription,
           icon: cyclockSmallIconResource,
           importance: Importance.max,
           priority: Priority.high,
@@ -413,6 +424,7 @@ class CyclockNotificationService
         stageName: stageName,
         stageIndex: stageIndex,
         stageCount: stageCount,
+        localizations: _localizations,
       ),
       desktopCyclockNotificationDetails(),
       payload: 'active_cyclock_step',

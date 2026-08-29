@@ -6,6 +6,7 @@ import 'package:cyclocks/helpers/theme.dart';
 import 'package:cyclocks/helpers/database_helper.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:cyclocks/presentation/widgets/cyclock_app_chrome.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
@@ -17,13 +18,19 @@ import 'package:timezone/data/latest_all.dart' as tz;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final database = AppDatabase();
+  final settingsProvider = SettingsProvider(database: database);
+  await settingsProvider.initialize();
 
   // 1. Initialize Timezone Database
   tz.initializeTimeZones();
 
+  cyclockNotificationService.configureLocale(settingsProvider.locale);
   await cyclockNotificationService.initialize();
 
-  await DatabaseHelper.initializeDefaultCyclocks(database);
+  await DatabaseHelper.initializeDefaultCyclocks(
+    database,
+    localizations: lookupAppLocalizations(settingsProvider.locale),
+  );
 
   final androidPermissionController = AndroidPermissionController(
     database: database,
@@ -44,6 +51,7 @@ void main() async {
           desktopNotificationPermissionController,
       desktopNotificationSettingsController:
           desktopNotificationSettingsController,
+      settingsProvider: settingsProvider,
     ),
   );
 }
@@ -56,6 +64,7 @@ class MyApp extends StatelessWidget {
   desktopNotificationPermissionController;
   final DesktopNotificationSettingsController?
   desktopNotificationSettingsController;
+  final SettingsProvider? settingsProvider;
 
   const MyApp({
     super.key,
@@ -64,6 +73,7 @@ class MyApp extends StatelessWidget {
     this.androidPermissionController,
     this.desktopNotificationPermissionController,
     this.desktopNotificationSettingsController,
+    this.settingsProvider,
   });
 
   @override
@@ -107,7 +117,14 @@ class MyApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        if (settingsProvider == null)
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(database: database)..initialize(),
+          )
+        else
+          ChangeNotifierProvider<SettingsProvider>.value(
+            value: settingsProvider!,
+          ),
         sessionProvider,
         permissionProvider,
         desktopPermissionProvider,
@@ -115,13 +132,18 @@ class MyApp extends StatelessWidget {
       ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, child) {
+          cyclockNotificationService.configureLocale(settings.locale);
           return MaterialApp(
             navigatorKey: cyclockNavigatorKey,
             navigatorObservers: [cyclockRouteObserver],
-            title: 'Cyclocks',
-            theme: settings.isDarkMode
-                ? AppTheme.darkTheme
-                : AppTheme.lightTheme,
+            title: englishLocalizations.appTitle,
+            onGenerateTitle: (context) => context.l10n.appTitle,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: settings.locale,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: settings.themeMode,
             home: CyclocksIndexScreen(database: database),
             builder: (context, child) => CyclockAppChrome(
               database: database,

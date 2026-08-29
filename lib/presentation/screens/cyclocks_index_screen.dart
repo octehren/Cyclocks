@@ -6,6 +6,7 @@ import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_icons.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 
 class CyclocksIndexScreen extends StatefulWidget {
   final AppDatabase database;
@@ -65,17 +66,17 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Cyclock?'),
-        content: Text('Are you sure you want to delete "${cyclock.name}"?'),
+        title: Text(context.l10n.deleteCyclockQuestion),
+        content: Text(context.l10n.deleteCyclockConfirmation(cyclock.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -87,9 +88,9 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${cyclock.name} deleted')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.cyclockDeleted(cyclock.name))),
+        );
         _loadCyclocks();
       }
     }
@@ -114,7 +115,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cyclocks'),
+        title: Text(context.l10n.appTitle),
         // Use Theme default colors for consistency
         actions: [
           IconButton(
@@ -212,7 +213,9 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                         iconId: cyclock.icon,
                         color: iconGlyphColor,
                         size: 25,
-                        semanticLabel: '${cyclock.name} icon',
+                        semanticLabel: context.l10n.cyclockIconSemantics(
+                          cyclock.name,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -243,7 +246,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                 size: 20,
                 color: textColor.withValues(alpha: 0.7),
               ),
-              tooltip: 'Options',
+              tooltip: context.l10n.options,
               onSelected: (value) {
                 if (value == 'edit') {
                   Navigator.push(
@@ -260,13 +263,13 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'edit',
                   child: Row(
                     children: [
                       Icon(Icons.edit, size: 20, color: Colors.grey),
                       SizedBox(width: 12),
-                      Text('Edit'),
+                      Text(context.l10n.edit),
                     ],
                   ),
                 ),
@@ -276,7 +279,10 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                     children: [
                       const Icon(Icons.delete, size: 20, color: Colors.red),
                       const SizedBox(width: 12),
-                      const Text('Delete', style: TextStyle(color: Colors.red)),
+                      Text(
+                        context.l10n.delete,
+                        style: const TextStyle(color: Colors.red),
+                      ),
                     ],
                   ),
                 ),
@@ -315,7 +321,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Add Cyclock',
+              context.l10n.addCyclock,
               style: TextStyle(
                 fontSize: 16,
                 color:

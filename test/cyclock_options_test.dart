@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/sound_helper.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,8 +69,14 @@ void main() {
       ]),
     );
     expect(cyclockIconOptions.length, greaterThanOrEqualTo(10));
-    expect(cyclockIconFromId('pomodoro_short').label, 'Clock');
-    expect(cyclockIconFromId('pomodoro_long').label, 'Hourglass');
+    expect(
+      localizedCyclockIconLabel(englishLocalizations, 'pomodoro_short'),
+      'Clock',
+    );
+    expect(
+      localizedCyclockIconLabel(englishLocalizations, 'pomodoro_long'),
+      'Hourglass',
+    );
   });
 
   test('Cyclock item colors use the most frequent pair', () {

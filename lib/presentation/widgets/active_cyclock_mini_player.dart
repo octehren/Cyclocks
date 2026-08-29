@@ -1,6 +1,7 @@
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:flutter/material.dart';
 
@@ -65,7 +66,9 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                         iconId: cyclock.icon,
                         color: artworkForeground,
                         size: 32,
-                        semanticLabel: '${cyclock.name} icon',
+                        semanticLabel: context.l10n.cyclockIconSemantics(
+                          cyclock.name,
+                        ),
                       ),
                     ),
                   ),
@@ -97,7 +100,7 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                 ),
                 Semantics(
                   button: true,
-                  label: 'Previous Cyclock step',
+                  label: context.l10n.previousCyclockStep,
                   child: IconButton(
                     key: const Key('previousCyclockStep'),
                     onPressed: session.canGoPrevious
@@ -108,7 +111,9 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                 ),
                 Semantics(
                   button: true,
-                  label: session.isRunning ? 'Pause Cyclock' : 'Resume Cyclock',
+                  label: session.isRunning
+                      ? context.l10n.pauseCyclock
+                      : context.l10n.resumeCyclock,
                   child: IconButton.filled(
                     key: const Key('toggleCyclockPlayback'),
                     onPressed: session.togglePlayPause,
@@ -121,7 +126,7 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                 ),
                 Semantics(
                   button: true,
-                  label: 'Next Cyclock step',
+                  label: context.l10n.nextCyclockStep,
                   child: IconButton(
                     key: const Key('nextCyclockStep'),
                     onPressed: session.canGoNext ? session.nextStep : null,

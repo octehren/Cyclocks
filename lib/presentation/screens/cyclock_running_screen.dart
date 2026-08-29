@@ -21,6 +21,7 @@ import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:provider/provider.dart';
 
 enum _OverlayPermissionResponse { notNow, openSettings }
@@ -76,7 +77,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
     _session = context.read<CyclockSessionController>();
     _lastCompletionSerial = _session.completionSerial;
     _session.addListener(_syncFromSession);
-    _initializeSession();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initializeSession());
   }
 
   @override
@@ -90,7 +91,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // ---------------------------------------------------------------------------
 
   Future<void> _initializeSession() async {
-    await _session.prepareCyclock(widget.cyclock);
+    await _session.prepareCyclock(widget.cyclock, localizations: context.l10n);
     if (mounted) _syncFromSession();
   }
 
@@ -123,7 +124,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Workout Complete!')));
+        ).showSnackBar(SnackBar(content: Text(context.l10n.workoutComplete)));
       });
     }
   }
@@ -147,24 +148,20 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            title: const Text('Enable floating Cyclock control?'),
-            content: const Text(
-              'Android requires “Display over other apps” access to show the '
-              'floating control while Cyclocks is in the background. You can '
-              'continue without it and use the notification controls instead.',
-            ),
+            title: Text(context.l10n.enableFloatingControl),
+            content: Text(context.l10n.floatingControlExplanation),
             actions: [
               TextButton(
                 onPressed: () =>
                     Navigator.pop(context, _OverlayPermissionResponse.notNow),
-                child: const Text('Not now'),
+                child: Text(context.l10n.notNow),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(
                   context,
                   _OverlayPermissionResponse.openSettings,
                 ),
-                child: const Text('Open settings'),
+                child: Text(context.l10n.openSettings),
               ),
             ],
           ),
@@ -181,7 +178,9 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save permission choice: $error')),
+          SnackBar(
+            content: Text(context.l10n.couldNotSavePermissionChoice(error)),
+          ),
         );
       }
     } finally {
@@ -218,14 +217,14 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
       builder: (ctx) {
         // 1. Build the Dialog Content
         Widget dialog = AlertDialog(
-          title: const Text("Jump to Step?"),
+          title: Text(context.l10n.jumpToStepQuestion),
           content: Text(
-            "Do you want to skip to '${_executionQueue[index].name}'?",
+            context.l10n.jumpToStepConfirmation(_executionQueue[index].name),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(), // Cancel
-              child: const Text("Cancel"),
+              child: Text(context.l10n.cancel),
             ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: Colors.red),
@@ -233,7 +232,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                 Navigator.of(ctx).pop(); // Close dialog
                 _performJump(index); // Execute Jump
               },
-              child: const Text("Jump"),
+              child: Text(context.l10n.jump),
             ),
           ],
         );
@@ -415,7 +414,10 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Step ${_currentStageIndex + 1} of ${_executionQueue.length}',
+                            context.l10n.stepOf(
+                              _currentStageIndex + 1,
+                              _executionQueue.length,
+                            ),
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ],
@@ -514,14 +516,22 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildButton('Stop', Colors.red, _stopTimer),
+                  _buildButton(context.l10n.stop, Colors.red, _stopTimer),
                   if (_isRunning)
-                    _buildButton('Pause', Colors.orange, _pauseTimer),
+                    _buildButton(
+                      context.l10n.pause,
+                      Colors.orange,
+                      _pauseTimer,
+                    ),
                   if (_isPaused)
-                    _buildButton('Resume', Colors.blue, _resumeTimer),
+                    _buildButton(
+                      context.l10n.resume,
+                      Colors.blue,
+                      _resumeTimer,
+                    ),
                   if (!_isRunning && !_isPaused)
                     _buildButton(
-                      _isStarting ? 'Starting…' : 'Start',
+                      _isStarting ? context.l10n.starting : context.l10n.start,
                       Colors.green,
                       _isStarting ? null : _startTimer,
                     ),

@@ -1,73 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 
 class CyclockIconOption {
-  const CyclockIconOption({
-    required this.id,
-    required this.label,
-    required this.icon,
-  });
+  const CyclockIconOption({required this.id, required this.icon});
 
   final String id;
-  final String label;
   final IconData icon;
 }
 
 const List<CyclockIconOption> cyclockIconOptions = [
-  CyclockIconOption(id: 'timer', label: 'Timer', icon: Icons.timer_rounded),
-  CyclockIconOption(id: 'tomato', label: 'Tomato', icon: Icons.circle_rounded),
-  CyclockIconOption(
-    id: 'pomodoro_short',
-    label: 'Clock',
-    icon: Icons.alarm_rounded,
-  ),
-  CyclockIconOption(
-    id: 'pomodoro_long',
-    label: 'Hourglass',
-    icon: Icons.hourglass_bottom_rounded,
-  ),
-  CyclockIconOption(
-    id: 'stretching',
-    label: 'Stretching',
-    icon: Icons.accessibility_new_rounded,
-  ),
-  CyclockIconOption(
-    id: 'cardio',
-    label: 'Cardio',
-    icon: Icons.directions_run_rounded,
-  ),
-  CyclockIconOption(
-    id: 'strength',
-    label: 'Strength',
-    icon: Icons.fitness_center_rounded,
-  ),
-  CyclockIconOption(
-    id: 'focus',
-    label: 'Focus',
-    icon: Icons.center_focus_strong_rounded,
-  ),
-  CyclockIconOption(id: 'study', label: 'Study', icon: Icons.menu_book_rounded),
-  CyclockIconOption(
-    id: 'meditation',
-    label: 'Meditation',
-    icon: Icons.self_improvement_rounded,
-  ),
-  CyclockIconOption(id: 'break', label: 'Break', icon: Icons.coffee_rounded),
-  CyclockIconOption(
-    id: 'music',
-    label: 'Music',
-    icon: Icons.music_note_rounded,
-  ),
-  CyclockIconOption(
-    id: 'chores',
-    label: 'Chores',
-    icon: Icons.cleaning_services_rounded,
-  ),
+  CyclockIconOption(id: 'timer', icon: Icons.timer_rounded),
+  CyclockIconOption(id: 'tomato', icon: Icons.circle_rounded),
+  CyclockIconOption(id: 'pomodoro_short', icon: Icons.alarm_rounded),
+  CyclockIconOption(id: 'pomodoro_long', icon: Icons.hourglass_bottom_rounded),
+  CyclockIconOption(id: 'stretching', icon: Icons.accessibility_new_rounded),
+  CyclockIconOption(id: 'cardio', icon: Icons.directions_run_rounded),
+  CyclockIconOption(id: 'strength', icon: Icons.fitness_center_rounded),
+  CyclockIconOption(id: 'focus', icon: Icons.center_focus_strong_rounded),
+  CyclockIconOption(id: 'study', icon: Icons.menu_book_rounded),
+  CyclockIconOption(id: 'meditation', icon: Icons.self_improvement_rounded),
+  CyclockIconOption(id: 'break', icon: Icons.coffee_rounded),
+  CyclockIconOption(id: 'music', icon: Icons.music_note_rounded),
+  CyclockIconOption(id: 'chores', icon: Icons.cleaning_services_rounded),
 ];
 
 CyclockIconOption cyclockIconFromId(String id) => cyclockIconOptions.firstWhere(
   (option) => option.id == id,
   orElse: () => cyclockIconOptions.first,
 );
+
+String localizedCyclockIconLabel(AppLocalizations localizations, String id) =>
+    switch (id) {
+      'tomato' => localizations.iconTomato,
+      'pomodoro_short' => localizations.iconClock,
+      'pomodoro_long' => localizations.iconHourglass,
+      'stretching' => localizations.iconStretching,
+      'cardio' => localizations.iconCardio,
+      'strength' => localizations.iconStrength,
+      'focus' => localizations.iconFocus,
+      'study' => localizations.iconStudy,
+      'meditation' => localizations.iconMeditation,
+      'break' => localizations.iconBreak,
+      'music' => localizations.iconMusic,
+      'chores' => localizations.iconChores,
+      _ => localizations.iconTimer,
+    };
 
 class CyclockIconGlyph extends StatelessWidget {
   const CyclockIconGlyph({
@@ -95,7 +72,7 @@ class CyclockIconGlyph extends StatelessWidget {
     }
 
     return Semantics(
-      label: semanticLabel ?? 'Tomato',
+      label: semanticLabel ?? context.l10n.iconTomato,
       child: SizedBox.square(
         dimension: size,
         child: Stack(

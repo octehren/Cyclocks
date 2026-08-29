@@ -1,6 +1,7 @@
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/timer_engine.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 
 typedef CyclockTimerEngineFactory = CyclockTimerEngine Function();
@@ -61,7 +62,11 @@ class CyclockSessionController extends ChangeNotifier {
     return _stages[_currentStageIndex].cycleColor;
   }
 
-  Future<void> prepareCyclock(Cyclock cyclock) async {
+  Future<void> prepareCyclock(
+    Cyclock cyclock, {
+    AppLocalizations? localizations,
+  }) async {
+    final l10n = localizations ?? englishLocalizations;
     // Preserve a live session when its route is reopened, but reload an idle
     // preparation so database edits to the same Cyclock ID are not cached.
     if (_activeCyclock?.id == cyclock.id &&
@@ -81,7 +86,7 @@ class CyclockSessionController extends ChangeNotifier {
             id: -1,
             cycleId: -1,
             orderIndex: -1,
-            name: 'Fuse',
+            name: l10n.fuse,
             durationSeconds: cyclock.fuseDuration,
             color: 'red',
             sound: cyclock.fuseSound,
@@ -119,7 +124,7 @@ class CyclockSessionController extends ChangeNotifier {
                 id: syntheticStageId--,
                 cycleId: cycle.id,
                 orderIndex: cycleStages.length,
-                name: 'Inter-cycle fuse',
+                name: l10n.interCycleFuseStage,
                 durationSeconds: cycle.interCycleFuseDuration,
                 color: 'amber',
                 sound: cycle.interCycleFuseSound,
@@ -135,6 +140,9 @@ class CyclockSessionController extends ChangeNotifier {
 
     _timerEngine?.dispose();
     final engine = _timerEngineFactory();
+    if (engine case CyclockTimerEngineLocalizer localizableEngine) {
+      localizableEngine.configureLocalizations(l10n);
+    }
     _timerEngine = engine;
     _activeCyclock = cyclock;
     _activeCyclockColors = cyclockItemColors(appearanceColorNames);

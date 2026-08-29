@@ -8,6 +8,8 @@ part 'database.g.dart';
 
 const String androidOverlayPermissionRequestAcceptedSetting =
     'android_overlay_permission_request_accepted';
+const String darkModeSetting = 'dark_mode';
+const String languageSetting = 'language';
 
 @DataClassName('Cyclock')
 class Cyclocks extends Table {
@@ -65,6 +67,7 @@ class TimerStages extends Table {
 class AppSettings extends Table {
   TextColumn get name => text()();
   BoolColumn get boolValue => boolean().nullable()();
+  TextColumn get textValue => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {name};
@@ -153,6 +156,40 @@ class AppSettingsDao extends DatabaseAccessor<AppDatabase>
       mode: InsertMode.insertOrReplace,
     );
   }
+
+  Future<bool?> getDarkModePreference() async {
+    final setting = await (select(
+      appSettings,
+    )..where((row) => row.name.equals(darkModeSetting))).getSingleOrNull();
+    return setting?.boolValue;
+  }
+
+  Future<void> setDarkModePreference(bool value) async {
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        name: darkModeSetting,
+        boolValue: Value(value),
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+  }
+
+  Future<String?> getLanguagePreference() async {
+    final setting = await (select(
+      appSettings,
+    )..where((row) => row.name.equals(languageSetting))).getSingleOrNull();
+    return setting?.textValue;
+  }
+
+  Future<void> setLanguagePreference(String languageCode) async {
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        name: languageSetting,
+        textValue: Value(languageCode),
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -167,7 +204,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(db_connection.openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -195,6 +232,9 @@ class AppDatabase extends _$AppDatabase {
             lastEditedAt: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
           ),
         );
+      }
+      if (from >= 2 && from < 6) {
+        await migrator.addColumn(appSettings, appSettings.textValue);
       }
     },
     beforeOpen: (_) async {

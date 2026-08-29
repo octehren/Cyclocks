@@ -1,5 +1,14 @@
 # Changelog
 
+## Device-aware language and appearance — 2026-08-29 17:59
+
+Cyclocks now localizes its complete interface in English, Spanish, Portuguese,
+French, German, Hungarian, and Mandarin Chinese, with a database-backed
+language selector. New installations follow supported device language and
+light/dark preferences, fall back to English and light mode, and migrate prior
+appearance and language choices; the backup merge disclaimer now appears
+directly below the Data Management heading.
+
 ## Local QR Cyclock sync — 2026-08-29 13:21
 
 Desktop and web can now present compressed, animated QR frames for a Cyclock

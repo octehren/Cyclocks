@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/helpers/cyclocks_qr_transfer.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -91,7 +92,7 @@ class _CyclocksQrScannerScreenState extends State<CyclocksQrScannerScreen> {
         _isImporting = false;
         _received = 0;
         _total = 0;
-        _errorMessage = 'Could not import Cyclock data: $error';
+        _errorMessage = context.l10n.couldNotImportCyclockData(error);
       });
       try {
         await _scannerController.start();
@@ -103,20 +104,21 @@ class _CyclocksQrScannerScreenState extends State<CyclocksQrScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final progress = _total == 0 ? null : _received / _total;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan Cyclocks QR'),
+        title: Text(l10n.scanQrTitle),
         actions: [
           IconButton(
-            tooltip: 'Toggle flashlight',
+            tooltip: l10n.toggleFlashlight,
             onPressed: _isImporting
                 ? null
                 : () => unawaited(_scannerController.toggleTorch()),
             icon: const Icon(Icons.flashlight_on_outlined),
           ),
           IconButton(
-            tooltip: 'Switch camera',
+            tooltip: l10n.switchCamera,
             onPressed: _isImporting
                 ? null
                 : () => unawaited(_scannerController.switchCamera()),
@@ -136,8 +138,7 @@ class _CyclocksQrScannerScreenState extends State<CyclocksQrScannerScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Text(
-                    'Cyclocks could not open the camera. Allow camera access '
-                    'in system settings and try again.\n\n${error.errorCode}',
+                    l10n.cameraError(error.errorCode),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -169,15 +170,14 @@ class _CyclocksQrScannerScreenState extends State<CyclocksQrScannerScreen> {
                       if (_isImporting) ...[
                         const LinearProgressIndicator(),
                         const SizedBox(height: 12),
-                        const Text('Importing Cyclocks…'),
+                        Text(l10n.importingCyclocks),
                       ] else ...[
                         LinearProgressIndicator(value: progress),
                         const SizedBox(height: 12),
                         Text(
                           _total == 0
-                              ? 'Point the camera at a Cyclocks QR code.'
-                              : 'Scanned $_received of $_total QR frames. '
-                                    'Keep the camera pointed at the screen.',
+                              ? l10n.pointCameraAtQr
+                              : l10n.scannedQrFrames(_received, _total),
                           key: const Key('cyclocksQrScanProgress'),
                           textAlign: TextAlign.center,
                         ),

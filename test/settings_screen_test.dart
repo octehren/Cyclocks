@@ -4,6 +4,7 @@ import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/helpers/cyclocks_qr_platform.dart';
 import 'package:cyclocks/helpers/desktop_notification_permission_gateway.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:cyclocks/presentation/screens/settings_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/desktop_notification_permission_controller.dart';
@@ -59,7 +60,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(database: database),
+          ),
           ChangeNotifierProvider.value(value: permissions),
           ChangeNotifierProvider.value(value: desktopPermissions),
           ChangeNotifierProvider.value(value: notificationSettings),
@@ -153,7 +156,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(database: database),
+          ),
           ChangeNotifierProvider.value(value: permissions),
           ChangeNotifierProvider.value(value: desktopPermissions),
           ChangeNotifierProvider.value(value: notificationSettings),
@@ -176,6 +181,15 @@ void main() {
     expect(find.byKey(const Key('scanCyclocksQr')), findsOneWidget);
     expect(find.byKey(const Key('showCyclocksQr')), findsNothing);
     expect(find.text(cyclocksBackupDisclaimer), findsOneWidget);
+    final dataTitleTop = tester.getTopLeft(find.text('Data Management')).dy;
+    final disclaimerTop = tester
+        .getTopLeft(find.byKey(const Key('cyclocksBackupDisclaimer')))
+        .dy;
+    final exportTop = tester
+        .getTopLeft(find.byKey(const Key('exportCyclocksData')))
+        .dy;
+    expect(dataTitleTop, lessThan(disclaimerTop));
+    expect(disclaimerTop, lessThan(exportTop));
   });
 
   testWidgets('Data Management exposes only the assigned QR platform role', (
@@ -201,7 +215,9 @@ void main() {
 
     Widget app(CyclocksQrRole role) => MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(
+          create: (_) => SettingsProvider(database: database),
+        ),
         ChangeNotifierProvider.value(value: permissions),
         ChangeNotifierProvider.value(value: desktopPermissions),
         ChangeNotifierProvider.value(value: notificationSettings),
@@ -226,6 +242,69 @@ void main() {
     expect(find.byKey(const Key('scanCyclocksQr')), findsNothing);
     expect(find.byKey(const Key('showCyclocksQr')), findsNothing);
     expect(find.text(cyclocksBackupDisclaimer), findsOneWidget);
+  });
+
+  testWidgets('language selector applies and persists every app locale', (
+    tester,
+  ) async {
+    final database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    final settings = SettingsProvider(
+      database: database,
+      deviceLocales: const [Locale('en')],
+    );
+    final permissions = AndroidPermissionController(
+      database: database,
+      gateway: FakeAndroidPermissionGateway(supported: false),
+    );
+    final desktopPermissions = DesktopNotificationPermissionController(
+      gateway: FakeDesktopNotificationPermissionGateway(supported: false),
+    );
+    final notificationSettings = await _createNotificationSettings();
+    await settings.initialize();
+    addTearDown(() async {
+      settings.dispose();
+      permissions.dispose();
+      desktopPermissions.dispose();
+      notificationSettings.dispose();
+      await database.close();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: permissions),
+          ChangeNotifierProvider.value(value: desktopPermissions),
+          ChangeNotifierProvider.value(value: notificationSettings),
+        ],
+        child: Consumer<SettingsProvider>(
+          builder: (context, currentSettings, _) => MaterialApp(
+            locale: currentSettings.locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SettingsScreen(database: database),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    expect(find.text('Portuguese'), findsOneWidget);
+    expect(find.text('French'), findsOneWidget);
+    expect(find.text('German'), findsOneWidget);
+    expect(find.text('Hungarian'), findsOneWidget);
+    expect(find.text('Mandarin Chinese'), findsOneWidget);
+
+    await tester.tap(find.text('Hungarian'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beállítások'), findsOneWidget);
+    expect(find.text('Alkalmazásbeállítások'), findsOneWidget);
+    expect(await database.appSettingsDao.getLanguagePreference(), 'hu');
   });
 
   testWidgets('General settings export and import Cyclock backup files', (
@@ -274,7 +353,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(database: database),
+          ),
           ChangeNotifierProvider.value(value: permissions),
           ChangeNotifierProvider.value(value: desktopPermissions),
           ChangeNotifierProvider.value(value: notificationSettings),
@@ -341,7 +422,9 @@ void main() {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
-            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider(
+              create: (_) => SettingsProvider(database: database),
+            ),
             ChangeNotifierProvider.value(value: androidPermissions),
             ChangeNotifierProvider.value(value: desktopPermissions),
             ChangeNotifierProvider.value(value: notificationSettings),
@@ -425,7 +508,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(database: database),
+          ),
           ChangeNotifierProvider.value(value: androidPermissions),
           ChangeNotifierProvider.value(value: desktopPermissions),
           ChangeNotifierProvider.value(value: notificationSettings),
@@ -494,12 +579,14 @@ class _FakeCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
   Uint8List? savedBytes;
 
   @override
-  Future<Uint8List?> pickBackup() async => importBytes;
+  Future<Uint8List?> pickBackup({required String dialogTitle}) async =>
+      importBytes;
 
   @override
   Future<bool> saveBackup({
     required String filename,
     required Uint8List bytes,
+    required String dialogTitle,
   }) async {
     savedFilename = filename;
     savedBytes = bytes;

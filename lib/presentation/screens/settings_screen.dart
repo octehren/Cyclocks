@@ -4,6 +4,7 @@ import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/helpers/cyclocks_qr_platform.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:cyclocks/presentation/screens/cyclocks_qr_display_screen.dart';
 import 'package:cyclocks/presentation/screens/cyclocks_qr_scanner_screen.dart';
@@ -36,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
 
     if (!androidPermissions.isSupported && !desktopPermissions.isSupported) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
+        appBar: AppBar(title: Text(context.l10n.settings)),
         body: _GeneralSettings(
           database: database,
           settings: settings,
@@ -50,7 +51,7 @@ class SettingsScreen extends StatelessWidget {
       length: desktopPermissions.isSupported ? 3 : 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Settings'),
+          title: Text(context.l10n.settings),
           bottom: TabBar(
             onTap: (index) {
               if (index != 1) return;
@@ -61,10 +62,10 @@ class SettingsScreen extends StatelessWidget {
               }
             },
             tabs: [
-              const Tab(text: 'General'),
-              const Tab(text: 'Permissions'),
+              Tab(text: context.l10n.general),
+              Tab(text: context.l10n.permissions),
               if (desktopPermissions.isSupported)
-                const Tab(text: 'Notifications'),
+                Tab(text: context.l10n.notifications),
             ],
           ),
         ),
@@ -122,6 +123,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final qrRole = widget.qrRole ?? cyclocksQrRoleFor();
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -129,7 +131,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.help_outline),
-            title: const Text('Instructions'),
+            title: Text(l10n.instructions),
             trailing: const Icon(Icons.arrow_forward_ios),
             onTap: () {
               Navigator.push(
@@ -145,7 +147,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Create New Cyclock'),
+            title: Text(l10n.createNewCyclock),
             trailing: const Icon(Icons.arrow_forward_ios),
             onTap: () {
               Navigator.push(
@@ -158,33 +160,36 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
           ),
         ),
         const SizedBox(height: 24),
-        const Text(
-          'App Settings',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Text(
+          l10n.appSettings,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Card(
           child: SwitchListTile(
-            title: const Text('Dark Mode'),
-            value: widget.settings.isDarkMode,
-            onChanged: widget.settings.toggleDarkMode,
+            title: Text(l10n.darkMode),
+            value: Theme.of(context).brightness == Brightness.dark,
+            onChanged: (value) =>
+                unawaited(widget.settings.toggleDarkMode(value)),
             secondary: const Icon(Icons.dark_mode),
           ),
         ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.language),
-            title: const Text('Language'),
-            subtitle: const Text('English'),
+            title: Text(l10n.language),
+            subtitle: Text(_languageName(l10n, widget.settings.language)),
             trailing: const Icon(Icons.arrow_forward_ios),
             onTap: () => _showLanguageDialog(context),
           ),
         ),
         const SizedBox(height: 24),
-        const Text(
-          'Data Management',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Text(
+          l10n.dataManagement,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        const SizedBox(height: 8),
+        Text(l10n.backupDisclaimer, key: const Key('cyclocksBackupDisclaimer')),
         const SizedBox(height: 16),
         Card(
           child: Column(
@@ -192,10 +197,8 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
               ListTile(
                 key: const Key('exportCyclocksData'),
                 leading: const Icon(Icons.file_upload_outlined),
-                title: const Text('Export Cyclock data'),
-                subtitle: const Text(
-                  'Save all Cyclocks to a timestamped .cyclocks backup file.',
-                ),
+                title: Text(l10n.exportCyclockData),
+                subtitle: Text(l10n.exportCyclockDataDescription),
                 trailing: _isManagingData
                     ? null
                     : const Icon(Icons.arrow_forward_ios),
@@ -207,10 +210,8 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
               ListTile(
                 key: const Key('importCyclocksData'),
                 leading: const Icon(Icons.file_download_outlined),
-                title: const Text('Import Cyclock data'),
-                subtitle: const Text(
-                  'Merge a .cyclocks backup with the data on this device.',
-                ),
+                title: Text(l10n.importCyclockData),
+                subtitle: Text(l10n.importCyclockDataDescription),
                 trailing: _isManagingData
                     ? const SizedBox.square(
                         dimension: 20,
@@ -236,13 +237,13 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
                   ),
                   title: Text(
                     qrRole == CyclocksQrRole.display
-                        ? 'Show Cyclocks QR code'
-                        : 'Scan Cyclocks QR code',
+                        ? l10n.showCyclocksQrCode
+                        : l10n.scanCyclocksQrCode,
                   ),
                   subtitle: Text(
                     qrRole == CyclocksQrRole.display
-                        ? 'Let an Android or iOS device scan this Cyclock data.'
-                        : 'Merge Cyclock data shown on a desktop or web device.',
+                        ? l10n.showCyclocksQrCodeDescription
+                        : l10n.scanCyclocksQrCodeDescription,
                   ),
                   trailing: _isManagingData
                       ? null
@@ -252,10 +253,6 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
                       : () => unawaited(_openQrTransfer(qrRole)),
                 ),
               ],
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Text(cyclocksBackupDisclaimer),
-              ),
             ],
           ),
         ),
@@ -266,25 +263,27 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
   AppDatabase get database => widget.database;
 
   Future<void> _exportCyclocks() async {
+    final dialogTitle = context.l10n.exportCyclockData;
     setState(() => _isManagingData = true);
     try {
       final backup = await _backupService.createBackup();
       final saved = await _backupFiles.saveBackup(
         filename: backup.filename,
         bytes: backup.bytes,
+        dialogTitle: dialogTitle,
       );
       if (!mounted || !saved) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Exported ${backup.cyclockCount} Cyclocks to ${backup.filename}.',
+            context.l10n.exportedCyclocks(backup.cyclockCount, backup.filename),
           ),
         ),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not export Cyclock data: $error')),
+        SnackBar(content: Text(context.l10n.couldNotExportCyclockData(error))),
       );
     } finally {
       if (mounted) setState(() => _isManagingData = false);
@@ -294,7 +293,9 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
   Future<void> _importCyclocks() async {
     setState(() => _isManagingData = true);
     try {
-      final bytes = await _backupFiles.pickBackup();
+      final bytes = await _backupFiles.pickBackup(
+        dialogTitle: context.l10n.importCyclockData,
+      );
       if (bytes == null) return;
       final result = await _backupService.importBackup(bytes);
       if (!mounted) return;
@@ -302,7 +303,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not import Cyclock data: $error')),
+        SnackBar(content: Text(context.l10n.couldNotImportCyclockData(error))),
       );
     } finally {
       if (mounted) setState(() => _isManagingData = false);
@@ -324,7 +325,7 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
       } catch (error) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create Cyclocks QR data: $error')),
+          SnackBar(content: Text(context.l10n.couldNotCreateQrData(error))),
         );
       } finally {
         if (mounted) setState(() => _isManagingData = false);
@@ -348,42 +349,56 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Import complete: ${result.added} added, '
-          '${result.replaced} replaced, and ${result.kept} kept.',
+          context.l10n.importComplete(
+            result.added,
+            result.replaced,
+            result.kept,
+          ),
         ),
       ),
     );
   }
 
   void _showLanguageDialog(BuildContext context) {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Select Language'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('English'),
-              leading: const Icon(Icons.check),
-              onTap: () {
-                widget.settings.setLanguage('en');
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              title: const Text('Spanish'),
-              leading: const Icon(Icons.language),
-              onTap: () {
-                widget.settings.setLanguage('es');
-                Navigator.pop(context);
-              },
-            ),
-          ],
+        title: Text(l10n.selectLanguage),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: SettingsProvider.supportedLanguageCodes
+                .map(
+                  (code) => ListTile(
+                    title: Text(_languageName(l10n, code)),
+                    leading: Icon(
+                      code == widget.settings.language
+                          ? Icons.check
+                          : Icons.language,
+                    ),
+                    onTap: () {
+                      unawaited(widget.settings.setLanguage(code));
+                      Navigator.pop(context);
+                    },
+                  ),
+                )
+                .toList(),
+          ),
         ),
       ),
     );
   }
+
+  String _languageName(AppLocalizations l10n, String code) => switch (code) {
+    'es' => l10n.languageSpanish,
+    'pt' => l10n.languagePortuguese,
+    'fr' => l10n.languageFrench,
+    'de' => l10n.languageGerman,
+    'hu' => l10n.languageHungarian,
+    'zh' => l10n.languageChinese,
+    _ => l10n.languageEnglish,
+  };
 }
 
 class _AndroidPermissionsTab extends StatelessWidget {
@@ -391,6 +406,7 @@ class _AndroidPermissionsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Consumer<AndroidPermissionController>(
       builder: (context, permissions, _) => ListView(
         key: const Key('androidPermissionsTab'),
@@ -400,16 +416,13 @@ class _AndroidPermissionsTab extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Cyclocks checks these Android permissions when the app '
-                  'starts and whenever this tab is opened. Notification and '
-                  'overlay access can be granted or revoked through their '
-                  'Manage permission links.',
+                  l10n.androidPermissionsDescription,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
               IconButton(
                 key: const Key('refreshAndroidPermissions'),
-                tooltip: 'Refresh permissions',
+                tooltip: l10n.refreshPermissions,
                 onPressed: permissions.isRefreshing
                     ? null
                     : () => unawaited(permissions.refresh()),
@@ -427,12 +440,9 @@ class _AndroidPermissionsTab extends StatelessWidget {
             statusKey: const Key('notificationPermissionStatus'),
             manageKey: const Key('manageNotificationPermission'),
             icon: Icons.notifications_active_outlined,
-            title: 'Notifications',
+            title: l10n.notifications,
             granted: permissions.notificationsGranted,
-            explanation:
-                'Required to show the active Cyclock status-bar icon, '
-                'countdown, stage alerts, and Pause or Resume controls while '
-                'the app is not in front.',
+            explanation: l10n.notificationPermissionDescription,
             onManage: () => unawaited(
               _openPermissionSettings(
                 context,
@@ -444,12 +454,9 @@ class _AndroidPermissionsTab extends StatelessWidget {
             statusKey: const Key('overlayPermissionStatus'),
             manageKey: const Key('manageOverlayPermission'),
             icon: Icons.picture_in_picture_alt_outlined,
-            title: 'Display over other apps',
+            title: l10n.displayOverOtherApps,
             granted: permissions.overlayGranted,
-            explanation:
-                'Required only for the optional floating Cyclock control that '
-                'appears over other apps. Notification controls remain '
-                'available without it.',
+            explanation: l10n.overlayPermissionDescription,
             onManage: () => unawaited(
               _openPermissionSettings(
                 context,
@@ -460,12 +467,10 @@ class _AndroidPermissionsTab extends StatelessWidget {
           _PermissionCard(
             statusKey: const Key('exactAlarmPermissionStatus'),
             icon: Icons.alarm_outlined,
-            title: 'Alarms and reminders',
+            title: l10n.alarmsAndReminders,
             granted: true,
-            grantedLabel: 'Always allowed',
-            explanation:
-                'Always granted on Android because precise stage timing is '
-                'essential to Cyclocks. This access cannot be revoked.',
+            grantedLabel: l10n.alwaysAllowed,
+            explanation: l10n.exactAlarmPermissionDescription,
           ),
           if (permissions.lastError != null)
             Card(
@@ -473,8 +478,9 @@ class _AndroidPermissionsTab extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Could not refresh Android permissions. Try again.\n'
-                  '${permissions.lastError}',
+                  l10n.couldNotRefreshAndroidPermissions(
+                    permissions.lastError!,
+                  ),
                 ),
               ),
             ),
@@ -492,7 +498,9 @@ class _AndroidPermissionsTab extends StatelessWidget {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open Android settings: $error')),
+        SnackBar(
+          content: Text(context.l10n.couldNotOpenAndroidSettings(error)),
+        ),
       );
     }
   }
@@ -503,9 +511,10 @@ class _DesktopPermissionsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Consumer<DesktopNotificationPermissionController>(
       builder: (context, permissions, _) {
-        final platformName = permissions.platformName ?? 'Desktop';
+        final platformName = permissions.platformName ?? l10n.desktop;
         final systemManaged = permissions.systemManaged;
         return ListView(
           key: const Key('desktopPermissionsTab'),
@@ -515,15 +524,13 @@ class _DesktopPermissionsTab extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Cyclocks checks $platformName visual-notification '
-                    'availability when the app starts and whenever this tab '
-                    'is opened.',
+                    l10n.desktopPermissionsDescription(platformName),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
                 IconButton(
                   key: const Key('refreshDesktopPermissions'),
-                  tooltip: 'Refresh permissions',
+                  tooltip: l10n.refreshPermissions,
                   onPressed: permissions.isRefreshing
                       ? null
                       : () => unawaited(permissions.refresh()),
@@ -541,15 +548,14 @@ class _DesktopPermissionsTab extends StatelessWidget {
               statusKey: const Key('desktopNotificationPermissionStatus'),
               manageKey: const Key('requestDesktopNotificationPermission'),
               icon: Icons.notifications_active_outlined,
-              title: 'Visual notifications',
+              title: l10n.visualNotifications,
               granted: permissions.notificationsAllowed,
-              grantedLabel: systemManaged ? 'Available' : null,
-              deniedLabel: systemManaged ? 'Unavailable' : null,
-              explanation:
-                  'Shows the Cyclock name, current step name, and step '
-                  'position (for example, 1 out of 6) when each step starts. '
-                  '${_desktopPermissionExplanation(platformName)}',
-              manageLabel: 'Request permission',
+              grantedLabel: systemManaged ? l10n.available : null,
+              deniedLabel: systemManaged ? l10n.unavailable : null,
+              explanation: l10n.visualNotificationsDescription(
+                _desktopPermissionExplanation(l10n, platformName),
+              ),
+              manageLabel: l10n.requestPermission,
               onManage: permissions.canRequestPermission
                   ? () => unawaited(permissions.requestPermission())
                   : null,
@@ -560,8 +566,10 @@ class _DesktopPermissionsTab extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Could not refresh $platformName notification access. '
-                    'Try again.\n${permissions.lastError}',
+                    l10n.couldNotRefreshDesktopPermissions(
+                      platformName,
+                      permissions.lastError!,
+                    ),
                   ),
                 ),
               ),
@@ -571,18 +579,15 @@ class _DesktopPermissionsTab extends StatelessWidget {
     );
   }
 
-  String _desktopPermissionExplanation(String platformName) {
+  String _desktopPermissionExplanation(
+    AppLocalizations l10n,
+    String platformName,
+  ) {
     return switch (platformName) {
-      'macOS' =>
-        'macOS requires notification alert permission; Cyclocks only posts '
-            'when that permission is enabled.',
-      'Linux' =>
-        'Linux has no app-level notification prompt, so availability depends '
-            'on the desktop notification server and its body-text support.',
-      'Windows' =>
-        'Windows has no app-level notification prompt; system notification '
-            'and Focus settings decide whether submitted toasts appear.',
-      _ => 'Your desktop environment decides whether notifications appear.',
+      'macOS' => l10n.macosNotificationExplanation,
+      'Linux' => l10n.linuxNotificationExplanation,
+      'Windows' => l10n.windowsNotificationExplanation,
+      _ => l10n.desktopNotificationExplanation,
     };
   }
 }
@@ -592,15 +597,14 @@ class _DesktopNotificationsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Consumer<DesktopNotificationSettingsController>(
       builder: (context, notifications, _) => ListView(
         key: const Key('desktopNotificationsTab'),
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Choose which desktop visual notifications Cyclocks sends. '
-            'Delivery still depends on the access shown in the Permissions '
-            'tab and on system notification settings.',
+            l10n.desktopNotificationSettingsDescription,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -608,11 +612,8 @@ class _DesktopNotificationsTab extends StatelessWidget {
             child: SwitchListTile(
               key: const Key('desktopStepChangeNotifications'),
               secondary: const Icon(Icons.task_alt),
-              title: const Text('Step changes'),
-              subtitle: const Text(
-                'Show the Cyclock name, current step, and position whenever '
-                'a new step starts.',
-              ),
+              title: Text(l10n.stepChanges),
+              subtitle: Text(l10n.stepChangesDescription),
               value: notifications.stepChangesEnabled,
               onChanged: notifications.isLoading
                   ? null
@@ -626,8 +627,9 @@ class _DesktopNotificationsTab extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Could not save desktop notification preferences. '
-                  'Try again.\n${notifications.lastError}',
+                  l10n.couldNotSaveNotificationPreferences(
+                    notifications.lastError!,
+                  ),
                 ),
               ),
             ),
@@ -647,7 +649,7 @@ class _PermissionCard extends StatelessWidget {
     this.manageKey,
     this.grantedLabel,
     this.deniedLabel,
-    this.manageLabel = 'Manage permission',
+    this.manageLabel,
     this.onManage,
   });
 
@@ -658,17 +660,18 @@ class _PermissionCard extends StatelessWidget {
   final bool? granted;
   final String? grantedLabel;
   final String? deniedLabel;
-  final String manageLabel;
+  final String? manageLabel;
   final String explanation;
   final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final status = switch (granted) {
-      true => grantedLabel ?? 'Granted',
-      false => deniedLabel ?? 'Not granted',
-      null => 'Checking…',
+      true => grantedLabel ?? l10n.granted,
+      false => deniedLabel ?? l10n.notGranted,
+      null => l10n.checking,
     };
     final statusColor = switch (granted) {
       true => Colors.green,
@@ -716,7 +719,7 @@ class _PermissionCard extends StatelessWidget {
                         key: manageKey,
                         onPressed: onManage,
                         icon: const Icon(Icons.open_in_new, size: 18),
-                        label: Text(manageLabel),
+                        label: Text(manageLabel ?? l10n.managePermission),
                       ),
                     ),
                   ],

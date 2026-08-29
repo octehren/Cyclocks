@@ -20,6 +20,7 @@ import 'package:cyclocks/helpers/audio_player_singleton.dart';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/sound_helper.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 
@@ -67,6 +68,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
   // Constant palette for UI selection
   late final Random _random;
+  bool _didAddInitialCycle = false;
 
   List<Color> get _cycleColors =>
       cyclockCycleColorNames.map(cyclockColorFromName).toList();
@@ -106,7 +108,15 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       _loadExistingCyclock();
     } else {
       _icon = cyclockIconOptions[_random.nextInt(cyclockIconOptions.length)].id;
-      _addCycle(); // Start with one empty cycle for convenience
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.cyclock == null && !_didAddInitialCycle) {
+      _didAddInitialCycle = true;
+      _addCycle();
     }
   }
 
@@ -213,7 +223,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         excluding: _cycles.isEmpty ? null : _cycles.last.backgroundColor,
       );
       final newCycle = CycleForm(
-        name: 'Cycle ${_cycles.length + 1}',
+        name: context.l10n.defaultCycleName(_cycles.length + 1),
         repeatCount: 1,
         backgroundColor: cycleColor,
         hasInterCycleFuse: false,
@@ -224,7 +234,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       );
       newCycle.stages.add(
         TimerStageForm(
-          name: 'Work',
+          name: context.l10n.defaultWorkName,
           durationMinutes: 1,
           durationSeconds: 30,
           color: randomTimerColor(_random, cycleColor),
@@ -240,7 +250,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       final cycle = _cycles[cycleIndex];
       cycle.stages.add(
         TimerStageForm(
-          name: 'Timer',
+          name: context.l10n.defaultTimerName,
           durationMinutes: 1,
           durationSeconds: 30,
           color: randomTimerColor(
@@ -274,13 +284,13 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
     if (_nameController.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Enter a name')));
+      ).showSnackBar(SnackBar(content: Text(context.l10n.enterName)));
       return;
     }
     if (_cycles.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Add at least one cycle.')));
+      ).showSnackBar(SnackBar(content: Text(context.l10n.addAtLeastOneCycle)));
       return;
     }
     if (!SoundHelper.completionCues.any(
@@ -288,13 +298,13 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
     )) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Select a completion cue.')));
+      ).showSnackBar(SnackBar(content: Text(context.l10n.selectCompletionCue)));
       return;
     }
     if (_cycles.any((c) => c.stages.isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All cycles must have timers')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.allCyclesNeedTimers)));
       return;
     }
 
@@ -308,9 +318,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         if (totalSeconds == 0) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Timer "${stage.name}" in Cycle ${i + 1} cannot be 0:00.',
-              ),
+              content: Text(context.l10n.timerCannotBeZero(stage.name, i + 1)),
               backgroundColor: Colors.red,
             ),
           );
@@ -320,10 +328,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         if (totalSeconds > 5459) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Timer "${stage.name}" in Cycle ${i + 1} is too long '
-                '(max 90:59).',
-              ),
+              content: Text(context.l10n.timerTooLong(stage.name, i + 1)),
               backgroundColor: Colors.red,
             ),
           );
@@ -418,12 +423,15 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final actionBackground = colorScheme.primaryContainer;
     final actionForeground = colorScheme.onPrimaryContainer;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.cyclock == null ? 'Create Cyclock' : 'Edit Cyclock'),
+        title: Text(
+          widget.cyclock == null ? l10n.createCyclock : l10n.editCyclock,
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -435,7 +443,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               ),
               onPressed: _saveCyclock,
               icon: const Icon(Icons.save),
-              label: const Text('Save'),
+              label: Text(l10n.save),
             ),
           ),
         ],
@@ -447,7 +455,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Cyclock Properties',
+              l10n.cyclockProperties,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -458,7 +466,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
             const Divider(thickness: 2),
             const SizedBox(height: 8),
             Text(
-              'Cycles & Timers',
+              l10n.cyclesAndTimers,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -481,13 +489,14 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         foregroundColor: actionForeground,
         onPressed: _addCycle,
         icon: const Icon(Icons.add_circle),
-        label: const Text("Add Cycle"),
+        label: Text(l10n.addCycle),
       ),
     );
   }
 
   // Helper: Builds the upper form section
   Widget _buildGlobalSettings() {
+    final l10n = context.l10n;
     final isPlayingFuse =
         _playerState == PlayerState.playing && _playingSoundFile == _fuseSound;
 
@@ -498,18 +507,18 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         TextField(
           key: const Key('cyclockNameField'),
           controller: _nameController,
-          decoration: const InputDecoration(
-            labelText: 'Cyclock Name',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.cyclockName,
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           key: const Key('cyclockIconDropdown'),
           initialValue: _icon,
-          decoration: const InputDecoration(
-            labelText: 'Cyclock icon',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.cyclockIcon,
+            border: const OutlineInputBorder(),
           ),
           items: cyclockIconOptions
               .map(
@@ -519,7 +528,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                     children: [
                       CyclockIconGlyph(iconId: option.id),
                       const SizedBox(width: 12),
-                      Text(option.label),
+                      Text(localizedCyclockIconLabel(l10n, option.id)),
                     ],
                   ),
                 ),
@@ -534,16 +543,21 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               child: DropdownButtonFormField<String>(
                 key: const Key('completionCueDropdown'),
                 initialValue: _completionCue,
-                decoration: const InputDecoration(
-                  labelText: 'Completion cue *',
-                  helperText: 'Required; plays once after the final timer.',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.completionCue,
+                  helperText: l10n.completionCueHelp,
+                  border: const OutlineInputBorder(),
                 ),
                 items: SoundHelper.completionCues
                     .map(
                       (sound) => DropdownMenuItem(
                         value: sound.assetPath,
-                        child: Text(sound.name),
+                        child: Text(
+                          SoundHelper.getLocalizedDisplayName(
+                            l10n,
+                            sound.assetPath,
+                          ),
+                        ),
                       ),
                     )
                     .toList(),
@@ -551,15 +565,17 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Preview completion cue',
+              tooltip: l10n.previewCompletionCue,
               onPressed: () => _previewSound(_completionCue),
               icon: const Icon(Icons.volume_up_rounded),
             ),
           ],
         ),
         SwitchListTile(
-          title: const Text('Start with Fuse?'),
-          subtitle: Text(_hasFuse ? '$_fuseDuration sec' : 'Off'),
+          title: Text(l10n.startWithFuse),
+          subtitle: Text(
+            _hasFuse ? l10n.secondsShort(_fuseDuration) : l10n.off,
+          ),
           value: _hasFuse,
           onChanged: (v) => setState(() => _hasFuse = v),
           contentPadding: EdgeInsets.zero,
@@ -571,12 +587,12 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Fuse Duration'),
+                    Text(l10n.fuseDuration),
                     Slider(
                       min: 2,
                       max: 60,
                       divisions: 58,
-                      label: '$_fuseDuration s',
+                      label: l10n.secondsUnit(_fuseDuration),
                       value: _fuseDuration.toDouble().clamp(2.0, 60.0),
                       onChanged: (v) =>
                           setState(() => _fuseDuration = v.toInt()),
@@ -591,7 +607,12 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 items: SoundHelper.fuseSounds.map((sound) {
                   return DropdownMenuItem(
                     value: sound.assetPath,
-                    child: Text(sound.name),
+                    child: Text(
+                      SoundHelper.getLocalizedDisplayName(
+                        l10n,
+                        sound.assetPath,
+                      ),
+                    ),
                   );
                 }).toList(),
                 onChanged: (v) => setState(() => _fuseSound = v!),
@@ -614,6 +635,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
   // Helper: Builds an individual Cycle Card (Container for timers)
   Widget _buildCycleCard(int index) {
+    final l10n = context.l10n;
     final cycle = _cycles[index];
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -645,8 +667,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 Expanded(
                   child: TextFormField(
                     initialValue: cycle.name,
-                    decoration: const InputDecoration(
-                      labelText: 'Cycle Name',
+                    decoration: InputDecoration(
+                      labelText: l10n.cycleName,
                       isDense: true,
                     ),
                     onChanged: (v) => cycle.name = v,
@@ -658,8 +680,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                   child: DropdownButtonFormField<int>(
                     key: ValueKey('cycleLoops-$index'),
                     initialValue: cycle.repeatCount,
-                    decoration: const InputDecoration(
-                      labelText: 'Loops',
+                    decoration: InputDecoration(
+                      labelText: l10n.loops,
                       isDense: true,
                     ),
                     items: List.generate(
@@ -692,9 +714,9 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  const Text(
-                    'Cycle color: ',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    l10n.cycleColor,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   ..._cycleColors.map(
                     (color) => InkWell(
@@ -722,10 +744,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
             if (cycle.repeatCount >= 2) ...[
               SwitchListTile(
                 key: ValueKey('interCycleFuse-$index'),
-                title: const Text('Inter-cycle fuse'),
-                subtitle: const Text(
-                  'Plays after each loop except the final loop by default.',
-                ),
+                title: Text(l10n.interCycleFuse),
+                subtitle: Text(l10n.interCycleFuseHelp),
                 value: cycle.hasInterCycleFuse,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (value) =>
@@ -739,14 +759,14 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                         min: 2,
                         max: 60,
                         divisions: 58,
-                        label: '${cycle.interCycleFuseDuration} s',
+                        label: l10n.secondsUnit(cycle.interCycleFuseDuration),
                         value: cycle.interCycleFuseDuration.toDouble(),
                         onChanged: (value) => setState(
                           () => cycle.interCycleFuseDuration = value.toInt(),
                         ),
                       ),
                     ),
-                    Text('${cycle.interCycleFuseDuration} s'),
+                    Text(l10n.secondsUnit(cycle.interCycleFuseDuration)),
                     const SizedBox(width: 8),
                     DropdownButton<String>(
                       value: cycle.interCycleFuseSound,
@@ -754,7 +774,12 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                           .map(
                             (sound) => DropdownMenuItem(
                               value: sound.assetPath,
-                              child: Text(sound.name),
+                              child: Text(
+                                SoundHelper.getLocalizedDisplayName(
+                                  l10n,
+                                  sound.assetPath,
+                                ),
+                              ),
                             ),
                           )
                           .toList(),
@@ -762,7 +787,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                           setState(() => cycle.interCycleFuseSound = value!),
                     ),
                     IconButton(
-                      tooltip: 'Preview inter-cycle fuse',
+                      tooltip: l10n.previewInterCycleFuse,
                       onPressed: () =>
                           _toggleFuseSound(cycle.interCycleFuseSound),
                       icon: Icon(
@@ -776,11 +801,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 ),
                 SwitchListTile(
                   key: ValueKey('interCycleFuseAfterLast-$index'),
-                  title: const Text('Play fuse after final loop too'),
-                  subtitle: const Text(
-                    'On the final cycle, the completion cue plays after this '
-                    'fuse.',
-                  ),
+                  title: Text(l10n.playFuseAfterFinalLoop),
+                  subtitle: Text(l10n.playFuseAfterFinalLoopHelp),
                   value: cycle.fuseAfterLastLoop,
                   contentPadding: EdgeInsets.zero,
                   onChanged: (value) =>
@@ -800,7 +822,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               child: TextButton.icon(
                 onPressed: () => _addTimerToCycle(index),
                 icon: const Icon(Icons.add),
-                label: const Text("Add Timer"),
+                label: Text(l10n.addTimer),
               ),
             ),
           ],
@@ -811,6 +833,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
   // Helper: Builds an individual Timer input row
   Widget _buildTimerRow(CycleForm cycle, int index, TimerStageForm stage) {
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.all(8),
@@ -829,11 +852,11 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 flex: 4,
                 child: TextFormField(
                   initialValue: stage.name,
-                  decoration: const InputDecoration(
-                    labelText: 'Task',
+                  decoration: InputDecoration(
+                    labelText: l10n.task,
                     isDense: true,
-                    contentPadding: EdgeInsets.all(12),
-                    border: OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.all(12),
+                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (v) => stage.name = v,
                 ),
@@ -846,11 +869,11 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                   key: const Key('timerMinutesDropdown'),
                   initialValue: stage.durationMinutes,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Min',
+                  decoration: InputDecoration(
+                    labelText: l10n.minutesShort,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                    border: OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    border: const OutlineInputBorder(),
                   ),
                   items: List.generate(
                     91,
@@ -871,11 +894,11 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                   key: const Key('timerSecondsDropdown'),
                   initialValue: stage.durationSeconds,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Sec',
+                  decoration: InputDecoration(
+                    labelText: l10n.secondsFieldShort,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                    border: OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    border: const OutlineInputBorder(),
                   ),
                   items: List.generate(
                     60,
@@ -904,9 +927,9 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                const Text(
-                  'Timer color: ',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                Text(
+                  l10n.timerColor,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 ...contrastingTimerColors(cycle.backgroundColor).map(
                   (color) => InkWell(
@@ -934,20 +957,25 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
               IconButton(
                 icon: const Icon(Icons.volume_up, size: 20, color: Colors.grey),
                 onPressed: () => _previewSound(stage.sound),
-                tooltip: 'Preview sound',
+                tooltip: l10n.previewSound,
               ),
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: stage.sound,
                   isDense: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Timer cue',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.timerCue,
+                    border: const OutlineInputBorder(),
                   ),
                   items: SoundHelper.timerSounds.map((sound) {
                     return DropdownMenuItem(
                       value: sound.assetPath,
-                      child: Text(sound.name),
+                      child: Text(
+                        SoundHelper.getLocalizedDisplayName(
+                          l10n,
+                          sound.assetPath,
+                        ),
+                      ),
                     );
                   }).toList(),
                   onChanged: (value) => setState(() => stage.sound = value!),

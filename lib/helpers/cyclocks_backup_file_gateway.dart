@@ -2,9 +2,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 abstract interface class CyclocksBackupFileGateway {
-  Future<bool> saveBackup({required String filename, required Uint8List bytes});
+  Future<bool> saveBackup({
+    required String filename,
+    required Uint8List bytes,
+    required String dialogTitle,
+  });
 
-  Future<Uint8List?> pickBackup();
+  Future<Uint8List?> pickBackup({required String dialogTitle});
 }
 
 class FilePickerCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
@@ -12,9 +16,10 @@ class FilePickerCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
   Future<bool> saveBackup({
     required String filename,
     required Uint8List bytes,
+    required String dialogTitle,
   }) async {
     final savedPath = await FilePicker.saveFile(
-      dialogTitle: 'Export Cyclock data',
+      dialogTitle: dialogTitle,
       fileName: filename,
       type: FileType.custom,
       allowedExtensions: const ['cyclocks'],
@@ -24,9 +29,9 @@ class FilePickerCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
   }
 
   @override
-  Future<Uint8List?> pickBackup() async {
+  Future<Uint8List?> pickBackup({required String dialogTitle}) async {
     final result = await FilePicker.pickFiles(
-      dialogTitle: 'Import Cyclock data',
+      dialogTitle: dialogTitle,
       type: FileType.custom,
       allowedExtensions: const ['cyclocks'],
       allowMultiple: false,

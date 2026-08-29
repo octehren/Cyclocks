@@ -5,6 +5,7 @@ import 'package:cyclocks/helpers/sound_helper.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:cyclocks/helpers/audio_player_singleton.dart';
 import 'package:flutter/foundation.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 
 abstract interface class CyclockWakeLock {
   Future<void> enable();
@@ -47,7 +48,11 @@ abstract interface class CyclockTimerEngine {
   void dispose();
 }
 
-class TimerEngine implements CyclockTimerEngine {
+abstract interface class CyclockTimerEngineLocalizer {
+  void configureLocalizations(AppLocalizations localizations);
+}
+
+class TimerEngine implements CyclockTimerEngine, CyclockTimerEngineLocalizer {
   TimerEngine({
     CyclockNotifications? notifications,
     CyclockAudioPlayer? audioPlayer,
@@ -82,6 +87,12 @@ class TimerEngine implements CyclockTimerEngine {
   DateTime? _stageEndTime;
   String _cyclockName = 'Cyclock';
   String _completionCue = 'completion_cues/longbell.wav';
+  AppLocalizations _localizations = englishLocalizations;
+
+  @override
+  void configureLocalizations(AppLocalizations localizations) {
+    _localizations = localizations;
+  }
 
   Function(int stageIndex, int remainingSeconds)? onTick;
   Function(int stageIndex)? onStageComplete;
@@ -243,11 +254,11 @@ class TimerEngine implements CyclockTimerEngine {
   Future<void> _scheduleStageEndNotification(int secondsFromNow) async {
     if (secondsFromNow <= 0) return;
 
-    String nextUp = "Next stage starting";
+    String nextUp = _localizations.nextStageStarting;
     if (_currentStageIndex + 1 < _stages.length) {
-      nextUp = "Up next: ${_stages[_currentStageIndex + 1].name}";
+      nextUp = _localizations.upNext(_stages[_currentStageIndex + 1].name);
     } else {
-      nextUp = "Cyclock complete!";
+      nextUp = _localizations.cyclockComplete;
     }
 
     await _notifications.scheduleStageEnd(

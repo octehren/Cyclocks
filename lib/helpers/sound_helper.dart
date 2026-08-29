@@ -1,103 +1,41 @@
+import 'package:cyclocks/l10n/l10n.dart';
+
 enum SoundType { timer, fuse, completion }
 
 class AppSound {
-  final String name;
   final String assetPath;
   final SoundType type;
 
-  const AppSound({
-    required this.name,
-    required this.assetPath,
-    required this.type,
-  });
+  const AppSound({required this.assetPath, required this.type});
 
   bool get loops => type == SoundType.fuse;
 }
 
 class SoundHelper {
   static const List<AppSound> allSounds = [
+    AppSound(assetPath: 'fuses/low_beep.wav', type: SoundType.fuse),
+    AppSound(assetPath: 'fuses/fuseburn.wav', type: SoundType.fuse),
+    AppSound(assetPath: 'fuses/teevea.wav', type: SoundType.fuse),
+    AppSound(assetPath: 'timers/Tarzan.mp3', type: SoundType.timer),
+    AppSound(assetPath: 'timers/cash.mp3', type: SoundType.timer),
+    AppSound(assetPath: 'timers/ding_bellboy.wav', type: SoundType.timer),
     AppSound(
-      name: 'Alert',
-      assetPath: 'fuses/low_beep.wav',
-      type: SoundType.fuse,
-    ),
-    AppSound(
-      name: 'Fuse Burn',
-      assetPath: 'fuses/fuseburn.wav',
-      type: SoundType.fuse,
-    ),
-    AppSound(
-      name: 'Static TV',
-      assetPath: 'fuses/teevea.wav',
-      type: SoundType.fuse,
-    ),
-    AppSound(
-      name: 'Tarzan',
-      assetPath: 'timers/Tarzan.mp3',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Cash Register',
-      assetPath: 'timers/cash.mp3',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Ding',
-      assetPath: 'timers/ding_bellboy.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Double Ding',
       assetPath: 'timers/ding_double_bellboy.wav',
       type: SoundType.timer,
     ),
+    AppSound(assetPath: 'timers/mxylo2.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/powerup.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/rooster.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/scroll_003.ogg', type: SoundType.timer),
+    AppSound(assetPath: 'timers/soundBallMedium.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/soundCountdown.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/soundGameOn.wav', type: SoundType.timer),
+    AppSound(assetPath: 'timers/soundHitCrowdCheer.wav', type: SoundType.timer),
     AppSound(
-      name: 'Xylophone',
-      assetPath: 'timers/mxylo2.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Powerup',
-      assetPath: 'timers/powerup.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Rooster',
-      assetPath: 'timers/rooster.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Scroll',
-      assetPath: 'timers/scroll_003.ogg',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Unfolding',
-      assetPath: 'timers/soundBallMedium.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Beep x3',
-      assetPath: 'timers/soundCountdown.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Game On!',
-      assetPath: 'timers/soundGameOn.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Hit, Crowd Cheers',
-      assetPath: 'timers/soundHitCrowdCheer.wav',
-      type: SoundType.timer,
-    ),
-    AppSound(
-      name: 'Long Bell',
       assetPath: 'completion_cues/longbell.wav',
       type: SoundType.completion,
     ),
     AppSound(
-      name: 'Victory Fanfare',
       assetPath: 'completion_cues/VictoryFanfare(RemembertoCreditAuthor).wav',
       type: SoundType.completion,
     ),
@@ -127,7 +65,35 @@ class SoundHelper {
       getByAssetPath(storedValue)?.assetPath ?? storedValue;
 
   static String getDisplayName(String assetPath) {
+    return assetPath.split('/').last;
+  }
+
+  static String getLocalizedDisplayName(
+    AppLocalizations localizations,
+    String assetPath,
+  ) {
     final sound = getByAssetPath(assetPath);
-    return sound?.name ?? assetPath.split('/').last;
+    if (sound == null) return assetPath;
+    return switch (sound.assetPath) {
+      'fuses/low_beep.wav' => localizations.soundAlert,
+      'fuses/fuseburn.wav' => localizations.soundFuseBurn,
+      'fuses/teevea.wav' => localizations.soundStaticTv,
+      'timers/Tarzan.mp3' => localizations.soundTarzan,
+      'timers/cash.mp3' => localizations.soundCashRegister,
+      'timers/ding_bellboy.wav' => localizations.soundDing,
+      'timers/ding_double_bellboy.wav' => localizations.soundDoubleDing,
+      'timers/mxylo2.wav' => localizations.soundXylophone,
+      'timers/powerup.wav' => localizations.soundPowerup,
+      'timers/rooster.wav' => localizations.soundRooster,
+      'timers/scroll_003.ogg' => localizations.soundScroll,
+      'timers/soundBallMedium.wav' => localizations.soundUnfolding,
+      'timers/soundCountdown.wav' => localizations.soundBeepThree,
+      'timers/soundGameOn.wav' => localizations.soundGameOn,
+      'timers/soundHitCrowdCheer.wav' => localizations.soundHitCrowdCheers,
+      'completion_cues/longbell.wav' => localizations.soundLongBell,
+      'completion_cues/VictoryFanfare(RemembertoCreditAuthor).wav' =>
+        localizations.soundVictoryFanfare,
+      _ => sound.assetPath.split('/').last,
+    };
   }
 }

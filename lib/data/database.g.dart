@@ -1688,8 +1688,19 @@ class $AppSettingsTable extends AppSettings
       'CHECK ("bool_value" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _textValueMeta = const VerificationMeta(
+    'textValue',
+  );
   @override
-  List<GeneratedColumn> get $columns => [name, boolValue];
+  late final GeneratedColumn<String> textValue = GeneratedColumn<String>(
+    'text_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, boolValue, textValue];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1716,6 +1727,12 @@ class $AppSettingsTable extends AppSettings
         boolValue.isAcceptableOrUnknown(data['bool_value']!, _boolValueMeta),
       );
     }
+    if (data.containsKey('text_value')) {
+      context.handle(
+        _textValueMeta,
+        textValue.isAcceptableOrUnknown(data['text_value']!, _textValueMeta),
+      );
+    }
     return context;
   }
 
@@ -1733,6 +1750,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}bool_value'],
       ),
+      textValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_value'],
+      ),
     );
   }
 
@@ -1745,13 +1766,17 @@ class $AppSettingsTable extends AppSettings
 class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String name;
   final bool? boolValue;
-  const AppSetting({required this.name, this.boolValue});
+  final String? textValue;
+  const AppSetting({required this.name, this.boolValue, this.textValue});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || boolValue != null) {
       map['bool_value'] = Variable<bool>(boolValue);
+    }
+    if (!nullToAbsent || textValue != null) {
+      map['text_value'] = Variable<String>(textValue);
     }
     return map;
   }
@@ -1762,6 +1787,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       boolValue: boolValue == null && nullToAbsent
           ? const Value.absent()
           : Value(boolValue),
+      textValue: textValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textValue),
     );
   }
 
@@ -1773,6 +1801,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return AppSetting(
       name: serializer.fromJson<String>(json['name']),
       boolValue: serializer.fromJson<bool?>(json['boolValue']),
+      textValue: serializer.fromJson<String?>(json['textValue']),
     );
   }
   @override
@@ -1781,20 +1810,24 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return <String, dynamic>{
       'name': serializer.toJson<String>(name),
       'boolValue': serializer.toJson<bool?>(boolValue),
+      'textValue': serializer.toJson<String?>(textValue),
     };
   }
 
   AppSetting copyWith({
     String? name,
     Value<bool?> boolValue = const Value.absent(),
+    Value<String?> textValue = const Value.absent(),
   }) => AppSetting(
     name: name ?? this.name,
     boolValue: boolValue.present ? boolValue.value : this.boolValue,
+    textValue: textValue.present ? textValue.value : this.textValue,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
       name: data.name.present ? data.name.value : this.name,
       boolValue: data.boolValue.present ? data.boolValue.value : this.boolValue,
+      textValue: data.textValue.present ? data.textValue.value : this.textValue,
     );
   }
 
@@ -1802,43 +1835,50 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   String toString() {
     return (StringBuffer('AppSetting(')
           ..write('name: $name, ')
-          ..write('boolValue: $boolValue')
+          ..write('boolValue: $boolValue, ')
+          ..write('textValue: $textValue')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(name, boolValue);
+  int get hashCode => Object.hash(name, boolValue, textValue);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppSetting &&
           other.name == this.name &&
-          other.boolValue == this.boolValue);
+          other.boolValue == this.boolValue &&
+          other.textValue == this.textValue);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> name;
   final Value<bool?> boolValue;
+  final Value<String?> textValue;
   final Value<int> rowid;
   const AppSettingsCompanion({
     this.name = const Value.absent(),
     this.boolValue = const Value.absent(),
+    this.textValue = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     required String name,
     this.boolValue = const Value.absent(),
+    this.textValue = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name);
   static Insertable<AppSetting> custom({
     Expression<String>? name,
     Expression<bool>? boolValue,
+    Expression<String>? textValue,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (name != null) 'name': name,
       if (boolValue != null) 'bool_value': boolValue,
+      if (textValue != null) 'text_value': textValue,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1846,11 +1886,13 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   AppSettingsCompanion copyWith({
     Value<String>? name,
     Value<bool?>? boolValue,
+    Value<String?>? textValue,
     Value<int>? rowid,
   }) {
     return AppSettingsCompanion(
       name: name ?? this.name,
       boolValue: boolValue ?? this.boolValue,
+      textValue: textValue ?? this.textValue,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1864,6 +1906,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (boolValue.present) {
       map['bool_value'] = Variable<bool>(boolValue.value);
     }
+    if (textValue.present) {
+      map['text_value'] = Variable<String>(textValue.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1875,6 +1920,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('name: $name, ')
           ..write('boolValue: $boolValue, ')
+          ..write('textValue: $textValue, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3166,12 +3212,14 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
       required String name,
       Value<bool?> boolValue,
+      Value<String?> textValue,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<String> name,
       Value<bool?> boolValue,
+      Value<String?> textValue,
       Value<int> rowid,
     });
 
@@ -3191,6 +3239,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get boolValue => $composableBuilder(
     column: $table.boolValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textValue => $composableBuilder(
+    column: $table.textValue,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3213,6 +3266,11 @@ class $$AppSettingsTableOrderingComposer
     column: $table.boolValue,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get textValue => $composableBuilder(
+    column: $table.textValue,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -3229,6 +3287,9 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get boolValue =>
       $composableBuilder(column: $table.boolValue, builder: (column) => column);
+
+  GeneratedColumn<String> get textValue =>
+      $composableBuilder(column: $table.textValue, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableManager
@@ -3264,20 +3325,24 @@ class $$AppSettingsTableTableManager
               ({
                 Value<String> name = const Value.absent(),
                 Value<bool?> boolValue = const Value.absent(),
+                Value<String?> textValue = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion(
                 name: name,
                 boolValue: boolValue,
+                textValue: textValue,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String name,
                 Value<bool?> boolValue = const Value.absent(),
+                Value<String?> textValue = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 name: name,
                 boolValue: boolValue,
+                textValue: textValue,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

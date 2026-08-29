@@ -87,10 +87,42 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 5);
+    expect(version.read<int>('user_version'), 6);
     final migratedCyclock =
         (await database.cyclocksDao.getAllCyclocks()).single;
     expect(migratedCyclock.name, 'Existing');
     expect(migratedCyclock.lastEditedAt, greaterThan(0));
   });
+
+  test(
+    'schema version five adds text preferences without losing booleans',
+    () async {
+      final database = AppDatabase.namedConstructorForTestingOnly(
+        NativeDatabase.memory(
+          setup: (rawDatabase) {
+            rawDatabase.execute('''
+            CREATE TABLE app_settings (
+              name TEXT NOT NULL PRIMARY KEY,
+              bool_value INTEGER NULL
+            )
+          ''');
+            rawDatabase.execute('''
+            INSERT INTO app_settings (name, bool_value)
+            VALUES ('$darkModeSetting', 1)
+          ''');
+            rawDatabase.userVersion = 5;
+          },
+        ),
+      );
+      addTearDown(database.close);
+
+      expect(await database.appSettingsDao.getDarkModePreference(), isTrue);
+      await database.appSettingsDao.setLanguagePreference('hu');
+      expect(await database.appSettingsDao.getLanguagePreference(), 'hu');
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 6);
+    },
+  );
 }

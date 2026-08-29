@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/helpers/cyclocks_qr_transfer.dart';
+import 'package:cyclocks/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -61,9 +62,10 @@ class _CyclocksQrDisplayScreenState extends State<CyclocksQrDisplayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final frameCount = _transfer.frames.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Cyclocks QR sync')),
+      appBar: AppBar(title: Text(l10n.qrSyncTitle)),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final qrSize = math.min(440.0, constraints.maxWidth - 48);
@@ -75,24 +77,18 @@ class _CyclocksQrDisplayScreenState extends State<CyclocksQrDisplayScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'Scan this from Cyclocks on Android or iOS',
+                      l10n.scanFromMobile,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      frameCount == 1
-                          ? 'Keep the QR code visible until the phone confirms '
-                                'the import.'
-                          : 'Keep the phone pointed at the screen while the QR '
-                                'frames advance automatically.',
+                      frameCount == 1 ? l10n.singleQrHelp : l10n.multipleQrHelp,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
                     Semantics(
-                      label:
-                          'Cyclocks QR frame ${_frameIndex + 1} of '
-                          '$frameCount',
+                      label: l10n.qrFrameSemantics(_frameIndex + 1, frameCount),
                       child: ColoredBox(
                         color: Colors.white,
                         child: Padding(
@@ -115,8 +111,8 @@ class _CyclocksQrDisplayScreenState extends State<CyclocksQrDisplayScreen> {
                     const SizedBox(height: 16),
                     Text(
                       frameCount == 1
-                          ? '${widget.backup.cyclockCount} Cyclocks in one QR code'
-                          : 'Frame ${_frameIndex + 1} of $frameCount',
+                          ? l10n.cyclocksInOneQr(widget.backup.cyclockCount)
+                          : l10n.frameOf(_frameIndex + 1, frameCount),
                       key: const Key('cyclocksQrFrameProgress'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
@@ -130,20 +126,20 @@ class _CyclocksQrDisplayScreenState extends State<CyclocksQrDisplayScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           IconButton(
-                            tooltip: 'Previous frame',
+                            tooltip: l10n.previousFrame,
                             onPressed: () => _moveFrame(-1),
                             icon: const Icon(Icons.skip_previous),
                           ),
                           IconButton.filledTonal(
                             key: const Key('toggleCyclocksQrAnimation'),
-                            tooltip: _isPlaying ? 'Pause' : 'Play',
+                            tooltip: _isPlaying ? l10n.pause : l10n.play,
                             onPressed: _toggleAnimation,
                             icon: Icon(
                               _isPlaying ? Icons.pause : Icons.play_arrow,
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Next frame',
+                            tooltip: l10n.nextFrame,
                             onPressed: () => _moveFrame(1),
                             icon: const Icon(Icons.skip_next),
                           ),
@@ -152,7 +148,7 @@ class _CyclocksQrDisplayScreenState extends State<CyclocksQrDisplayScreen> {
                     ],
                     const SizedBox(height: 16),
                     Text(
-                      cyclocksBackupDisclaimer,
+                      l10n.backupDisclaimer,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
