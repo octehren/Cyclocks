@@ -71,6 +71,8 @@ class CyclocksBackupService {
       documents.add(await _exportCyclock(cyclock));
     }
 
+    // Transfers deliberately contain only the Cyclock hierarchy. Device-local
+    // preferences in Drift or SharedPreferences must never cross this boundary.
     final backup = <String, Object?>{
       'format': format,
       'version': formatVersion,
