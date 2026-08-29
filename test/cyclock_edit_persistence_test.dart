@@ -38,7 +38,7 @@ void main() {
         name: 'Original Stage',
         durationSeconds: 30,
         color: 'blue',
-        sound: 'rooster.wav',
+        sound: 'timers/rooster.wav',
       ),
     );
     final original = (await database.cyclocksDao.getAllCyclocks()).single;
@@ -68,16 +68,52 @@ void main() {
     await tester.tap(find.text('Open editor'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('indefinitely'), findsNothing);
+    expect(find.text('Completion cue *'), findsOneWidget);
+
     await tester.enterText(
       find.byKey(const Key('cyclockNameField')),
       'Persisted Cyclock',
     );
+    tester
+        .widget<DropdownButtonFormField<String>>(
+          find.byKey(const Key('cyclockIconDropdown')),
+        )
+        .onChanged!('cardio');
+    tester
+        .widget<DropdownButtonFormField<String>>(
+          find.byKey(const Key('completionCueDropdown')),
+        )
+        .onChanged!(
+      'completion_cues/VictoryFanfare(RemembertoCreditAuthor).wav',
+    );
     final formFields = find.byType(TextFormField);
-    expect(formFields, findsNWidgets(5));
+    expect(formFields, findsNWidgets(2));
     await tester.enterText(formFields.at(0), 'Persisted Cycle');
-    await tester.enterText(formFields.at(2), 'Persisted Stage');
-    await tester.enterText(formFields.at(3), '1');
-    await tester.enterText(formFields.at(4), '15');
+    await tester.enterText(formFields.at(1), 'Persisted Stage');
+    tester
+        .widget<DropdownButtonFormField<int>>(
+          find.byKey(const ValueKey('cycleLoops-0')),
+        )
+        .onChanged!(2);
+    await tester.pump();
+    expect(
+      find.textContaining('never plays before the completion cue'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('interCycleFuse-0')));
+    await tester.pump();
+    tester
+        .widget<DropdownButtonFormField<int>>(
+          find.byKey(const Key('timerMinutesDropdown')),
+        )
+        .onChanged!(1);
+    tester
+        .widget<DropdownButtonFormField<int>>(
+          find.byKey(const Key('timerSecondsDropdown')),
+        )
+        .onChanged!(15);
+    await tester.pump();
 
     await tester.tap(find.byIcon(Icons.save));
     await tester.pumpAndSettle();
@@ -91,7 +127,14 @@ void main() {
 
     expect(edited.id, original.id);
     expect(edited.name, 'Persisted Cyclock');
+    expect(edited.icon, 'cardio');
+    expect(
+      edited.completionCue,
+      'completion_cues/VictoryFanfare(RemembertoCreditAuthor).wav',
+    );
     expect(cycles.single.name, 'Persisted Cycle');
+    expect(cycles.single.repeatCount, 2);
+    expect(cycles.single.hasInterCycleFuse, isTrue);
     expect(stages.single.name, 'Persisted Stage');
     expect(stages.single.durationSeconds, 75);
   });

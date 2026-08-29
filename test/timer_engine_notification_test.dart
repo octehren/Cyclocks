@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/audio_player_singleton.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
 import 'package:cyclocks/helpers/timer_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,11 @@ void main() {
     'timer notifications receive the current step index and total',
     () async {
       final notifications = _FakeCyclockNotifications();
-      final engine = TimerEngine(notifications: notifications);
+      final engine = TimerEngine(
+        notifications: notifications,
+        audioPlayer: _FakeAudioPlayer(),
+        wakeLock: _FakeWakeLock(),
+      );
       addTearDown(() async {
         engine.dispose();
         await notifications.close();
@@ -38,7 +43,7 @@ void main() {
             sound: '',
           ),
         ],
-        1,
+        completionCue: 'completion_cues/longbell.wav',
         cyclockName: 'Writing',
       );
 
@@ -59,6 +64,66 @@ void main() {
       expect(notifications.activeUpdates.last.stageCount, 2);
     },
   );
+
+  test('plays the mandatory completion cue exactly once at the end', () async {
+    final notifications = _FakeCyclockNotifications();
+    final audio = _FakeAudioPlayer();
+    final engine = TimerEngine(
+      notifications: notifications,
+      audioPlayer: audio,
+      wakeLock: _FakeWakeLock(),
+    );
+    addTearDown(() async {
+      engine.dispose();
+      await notifications.close();
+    });
+    engine.initialize(const [
+      TimerStage(
+        id: 1,
+        cycleId: 1,
+        orderIndex: 0,
+        name: 'Final timer',
+        durationSeconds: 1,
+        color: 'blue',
+        sound: '',
+      ),
+    ], completionCue: 'completion_cues/longbell.wav');
+
+    engine.start();
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+
+    expect(audio.playCalls, ['completion_cues/longbell.wav']);
+    expect(audio.loopValues, [false]);
+    expect(engine.isRunning, isFalse);
+  });
+}
+
+class _FakeAudioPlayer implements CyclockAudioPlayer {
+  final List<String> playCalls = [];
+  final List<bool> loopValues = [];
+
+  @override
+  Future<void> playSound(String assetPath, {bool loop = false}) async {
+    playCalls.add(assetPath);
+    loopValues.add(loop);
+  }
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _FakeWakeLock implements CyclockWakeLock {
+  @override
+  Future<void> disable() async {}
+
+  @override
+  Future<void> enable() async {}
 }
 
 class _ActiveNotificationUpdate {

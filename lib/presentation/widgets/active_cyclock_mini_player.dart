@@ -1,9 +1,8 @@
 import 'package:cyclocks/helpers/cyclock_colors.dart';
+import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/cyclock_notification_service.dart';
-import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 class ActiveCyclockMiniPlayer extends StatelessWidget {
   const ActiveCyclockMiniPlayer({
@@ -49,15 +48,12 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                   height: 76,
                   color: artworkBackground,
                   padding: const EdgeInsets.all(10),
-                  child: SvgPicture.asset(
-                    cyclocksSymbolAsset,
+                  child: CyclockIconGlyph(
                     key: const Key('activeCyclockIcon'),
-                    fit: BoxFit.contain,
-                    colorFilter: ColorFilter.mode(
-                      artworkForeground,
-                      BlendMode.srcIn,
-                    ),
-                    semanticsLabel: 'Cyclocks',
+                    iconId: cyclock.icon,
+                    color: artworkForeground,
+                    size: 52,
+                    semanticLabel: '${cyclock.name} icon',
                   ),
                 ),
                 const SizedBox(width: 12),

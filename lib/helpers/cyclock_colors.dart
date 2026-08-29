@@ -1,4 +1,38 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+
+const List<String> cyclockCycleColorNames = [
+  'red',
+  'green',
+  'blue',
+  'orange',
+  'purple',
+  'teal',
+  'darkblue',
+  'indigo',
+  'brown',
+  'deeporange',
+];
+
+const List<String> cyclockTimerColorNames = [
+  'pink',
+  'amber',
+  'cyan',
+  'lime',
+  'lightblue',
+  'lightgreen',
+  'yellow',
+  'deeppurple',
+  'bluegrey',
+  'grey',
+  'red',
+  'green',
+  'blue',
+  'orange',
+  'purple',
+  'teal',
+];
 
 Color cyclockColorFromName(String colorName) {
   return switch (colorName.toLowerCase()) {
@@ -12,9 +46,67 @@ Color cyclockColorFromName(String colorName) {
     'teal' => Colors.teal,
     'amber' => Colors.amber,
     'darkblue' => Colors.blue.shade900,
+    'indigo' => Colors.indigo,
+    'brown' => Colors.brown,
+    'deeporange' => Colors.deepOrange,
+    'cyan' => Colors.cyan,
+    'lime' => Colors.lime,
+    'lightblue' => Colors.lightBlue,
+    'lightgreen' => Colors.lightGreen,
+    'yellow' => Colors.yellow,
+    'deeppurple' => Colors.deepPurple,
+    'bluegrey' => Colors.blueGrey,
     'black' => Colors.black87,
     _ => Colors.blue,
   };
+}
+
+String cyclockColorName(Color color) {
+  for (final name in {
+    ...cyclockCycleColorNames,
+    ...cyclockTimerColorNames,
+    'black',
+  }) {
+    if (cyclockColorFromName(name) == color) return name;
+  }
+  return 'blue';
+}
+
+double cyclockColorContrast(Color first, Color second) {
+  final firstLuminance = first.computeLuminance();
+  final secondLuminance = second.computeLuminance();
+  final lighter = max(firstLuminance, secondLuminance);
+  final darker = min(firstLuminance, secondLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+List<Color> contrastingTimerColors(Color cycleColor) {
+  final contrasting = cyclockTimerColorNames
+      .map(cyclockColorFromName)
+      .where(
+        (timerColor) =>
+            timerColor != cycleColor &&
+            cyclockColorContrast(timerColor, cycleColor) >= 1.7,
+      )
+      .toList();
+  return contrasting.isEmpty
+      ? cyclockTimerColorNames.map(cyclockColorFromName).toList()
+      : contrasting;
+}
+
+Color randomCycleColor(Random random, {Color? excluding}) {
+  final choices = cyclockCycleColorNames
+      .map(cyclockColorFromName)
+      .where((color) => color != excluding)
+      .toList();
+  return choices[random.nextInt(choices.length)];
+}
+
+Color randomTimerColor(Random random, Color cycleColor, {Color? excluding}) {
+  final contrasting = contrastingTimerColors(
+    cycleColor,
+  ).where((color) => color != excluding).toList();
+  return contrasting[random.nextInt(contrasting.length)];
 }
 
 Color cyclockForegroundColor(Color background) {

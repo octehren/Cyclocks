@@ -1,5 +1,14 @@
 # Changelog
 
+## Configurable Cyclock cues, icons, and loops — 2026-08-29 02:15
+
+Cyclocks now require a one-shot completion cue, support optional fuses between
+cycle loops, and use categorized, loudness-normalized fuse, timer, and
+completion assets. The editor adds Cyclock icons, 1–10 loop and bounded duration
+dropdowns, more contrast-aware randomized colors, and additional sound choices.
+The chosen icon now identifies each Cyclock in the library and active
+mini-player, while indefinite looping has been removed.
+
 ## Repeatable Linux release installation — 2026-08-29 00:50
 
 `install_linux.sh` now builds only the Linux release bundle, replaces the

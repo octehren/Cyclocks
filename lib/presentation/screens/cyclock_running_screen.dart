@@ -18,6 +18,7 @@ import 'package:flutter/services.dart'; // Detect Keyboard Keys
 import 'package:flutter/foundation.dart'; // Detect Platform
 import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart';
 import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/providers/cyclock_session_controller.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:provider/provider.dart';
@@ -63,7 +64,6 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   bool _isRunning = false; // Is the timer currently ticking?
   bool _isPaused = false;
   bool _isStarting = false;
-  int _currentCycle = 0; // Tracks global loops if "Repeat Indefinitely" is on
   int _lastCompletionSerial = 0;
 
   // ---------------------------------------------------------------------------
@@ -107,7 +107,6 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
           .toList();
       _currentStageIndex = _session.currentStageIndex;
       _remainingSeconds = _session.remainingSeconds;
-      _currentCycle = _session.currentCycle;
       _isRunning = _session.isRunning;
       _isPaused = _session.isPaused;
 
@@ -299,32 +298,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
   // ---------------------------------------------------------------------------
 
   Color _getStageColor(String colorString) {
-    switch (colorString.toLowerCase()) {
-      case 'red':
-        return Colors.red;
-      case 'green':
-        return Colors.green;
-      case 'blue':
-        return Colors.blue;
-      case 'pink':
-        return Colors.pink;
-      case 'grey':
-        return Colors.grey;
-      case 'orange':
-        return Colors.orange;
-      case 'purple':
-        return Colors.purple;
-      case 'teal':
-        return Colors.teal;
-      case 'amber':
-        return Colors.amber;
-      case 'darkblue':
-        return Colors.blue[900]!;
-      case 'black':
-        return Colors.black87;
-      default:
-        return Colors.blue;
-    }
+    return cyclockColorFromName(colorString);
   }
 
   // Calculates text color (Black/White) based on background brightness
@@ -403,7 +377,9 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                                   shadows: [
                                     Shadow(
                                       blurRadius: 4,
-                                      color: Colors.black.withOpacity(0.5),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.5,
+                                      ),
                                       offset: const Offset(1, 1),
                                     ),
                                   ],
@@ -442,12 +418,6 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                             'Step ${_currentStageIndex + 1} of ${_executionQueue.length}',
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
-                          if (widget.cyclock.repeatIndefinitely)
-                            Text(
-                              'Loop ${_currentCycle + 1}',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
                         ],
                       ),
                     ),
@@ -460,7 +430,7 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
             // SECTION 2: TIMELINE (Scrollable Row)
             // =======================================================
             Container(
-              height: 90,
+              height: 96,
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Center(
@@ -486,8 +456,8 @@ class _CyclockRunningScreenState extends State<CyclockRunningScreen> {
                             width: 70,
                             decoration: BoxDecoration(
                               // Background = Timer Color
-                              color: stageTimerColor.withOpacity(
-                                isCurrent ? 1.0 : 0.6,
+                              color: stageTimerColor.withValues(
+                                alpha: isCurrent ? 1.0 : 0.6,
                               ),
                               borderRadius: BorderRadius.circular(8),
                               // Border = Cycle Color

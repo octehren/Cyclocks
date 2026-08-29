@@ -1,59 +1,133 @@
-import 'package:flutter/material.dart';
-
-enum SoundType {
-  trigger, // Plays once (e.g., "Ding")
-  loop,    // Loops while stage is active (e.g., "Fuse burning")
-}
+enum SoundType { timer, fuse, completion }
 
 class AppSound {
   final String name;
-  final String fileName;
+  final String assetPath;
   final SoundType type;
 
   const AppSound({
     required this.name,
-    required this.fileName,
+    required this.assetPath,
     required this.type,
   });
+
+  bool get loops => type == SoundType.fuse;
 }
 
 class SoundHelper {
   static const List<AppSound> allSounds = [
-        // --- Loops (For Fuses) ---
-    AppSound(name: 'Alert', fileName: 'low_beep.wav', type: SoundType.loop),
-    AppSound(name: 'Fuse Burn', fileName: 'fuseburn.wav', type: SoundType.loop),
-    AppSound(name: 'Static TV', fileName: 'teevea.wav', type: SoundType.loop),
-    // // --- Triggers (For Timer Stages) ---
-    AppSound(name: 'Beep x3', fileName: 'soundCountdown.wav', type: SoundType.trigger),
-    AppSound(name: 'Ding', fileName: 'ding_bellboy.wav', type: SoundType.trigger),
-    AppSound(name: 'Double Ding', fileName: 'ding_double_bellboy.wav', type: SoundType.trigger),
-    AppSound(name: 'Game On!', fileName: 'soundGameOn.wav', type: SoundType.trigger),
-    AppSound(name: 'Hit, Crowd Cheers', fileName: 'soundHitCrowdCheer.wav', type: SoundType.trigger),
-    AppSound(name: 'Powerup', fileName: 'powerup.wav', type: SoundType.trigger),
-    AppSound(name: 'Rooster', fileName: 'rooster.wav', type: SoundType.trigger),
-    AppSound(name: 'Unfolding', fileName: 'soundBallMedium.wav', type: SoundType.trigger),
-    AppSound(name: 'Xylophone', fileName: 'mxylo2.wav', type: SoundType.trigger),
+    AppSound(
+      name: 'Alert',
+      assetPath: 'fuses/low_beep.wav',
+      type: SoundType.fuse,
+    ),
+    AppSound(
+      name: 'Fuse Burn',
+      assetPath: 'fuses/fuseburn.wav',
+      type: SoundType.fuse,
+    ),
+    AppSound(
+      name: 'Static TV',
+      assetPath: 'fuses/teevea.wav',
+      type: SoundType.fuse,
+    ),
+    AppSound(
+      name: 'Tarzan',
+      assetPath: 'timers/Tarzan.mp3',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Cash Register',
+      assetPath: 'timers/cash.mp3',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Ding',
+      assetPath: 'timers/ding_bellboy.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Double Ding',
+      assetPath: 'timers/ding_double_bellboy.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Xylophone',
+      assetPath: 'timers/mxylo2.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Powerup',
+      assetPath: 'timers/powerup.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Rooster',
+      assetPath: 'timers/rooster.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Scroll',
+      assetPath: 'timers/scroll_003.ogg',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Unfolding',
+      assetPath: 'timers/soundBallMedium.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Beep x3',
+      assetPath: 'timers/soundCountdown.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Game On!',
+      assetPath: 'timers/soundGameOn.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Hit, Crowd Cheers',
+      assetPath: 'timers/soundHitCrowdCheer.wav',
+      type: SoundType.timer,
+    ),
+    AppSound(
+      name: 'Long Bell',
+      assetPath: 'completion_cues/longbell.wav',
+      type: SoundType.completion,
+    ),
+    AppSound(
+      name: 'Victory Fanfare',
+      assetPath: 'completion_cues/VictoryFanfare(RemembertoCreditAuthor).wav',
+      type: SoundType.completion,
+    ),
   ];
 
-  // Getters for UI filtering
-  static List<AppSound> get triggerSounds => 
-      allSounds.where((s) => s.type == SoundType.trigger).toList();
+  static List<AppSound> get timerSounds =>
+      allSounds.where((sound) => sound.type == SoundType.timer).toList();
 
-  static List<AppSound> get loopSounds => 
-      allSounds.where((s) => s.type == SoundType.loop).toList();
+  static List<AppSound> get fuseSounds =>
+      allSounds.where((sound) => sound.type == SoundType.fuse).toList();
 
-  // Helper to find sound by filename (for DB loading)
-  static AppSound? getByFileName(String fileName) {
-    try {
-      return allSounds.firstWhere((s) => s.fileName == fileName);
-    } catch (e) {
-      return null;
+  static List<AppSound> get completionCues =>
+      allSounds.where((sound) => sound.type == SoundType.completion).toList();
+
+  /// Finds categorized paths and legacy bare filenames from older local DBs.
+  static AppSound? getByAssetPath(String assetPath) {
+    for (final sound in allSounds) {
+      if (sound.assetPath == assetPath ||
+          sound.assetPath.split('/').last == assetPath) {
+        return sound;
+      }
     }
+    return null;
   }
 
-  // Helper for human-readable display
-  static String getDisplayName(String fileName) {
-    final sound = getByFileName(fileName);
-    return sound?.name ?? fileName;
+  static String resolveAssetPath(String storedValue) =>
+      getByAssetPath(storedValue)?.assetPath ?? storedValue;
+
+  static String getDisplayName(String assetPath) {
+    final sound = getByAssetPath(assetPath);
+    return sound?.name ?? assetPath.split('/').last;
   }
 }

@@ -19,16 +19,15 @@ class Cyclocks extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   TextColumn get colorPalette => text()();
-
-  // -- Global Loop --
-  BoolColumn get repeatIndefinitely =>
-      boolean().withDefault(const Constant(false))();
+  TextColumn get icon => text().withDefault(const Constant('timer'))();
+  TextColumn get completionCue =>
+      text().withDefault(const Constant('completion_cues/longbell.wav'))();
 
   // -- Fuse Properties --
   BoolColumn get hasFuse => boolean().withDefault(const Constant(false))();
   IntColumn get fuseDuration => integer().withDefault(const Constant(10))();
   TextColumn get fuseSound =>
-      text().withDefault(const Constant('fuseburn.wav'))();
+      text().withDefault(const Constant('fuses/fuseburn.wav'))();
 }
 
 // -- Cycles Table --
@@ -43,6 +42,12 @@ class Cycles extends Table {
   IntColumn get repeatCount => integer().withDefault(const Constant(1))();
   TextColumn get backgroundColor =>
       text().withDefault(const Constant('blue'))();
+  BoolColumn get hasInterCycleFuse =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get interCycleFuseDuration =>
+      integer().withDefault(const Constant(10))();
+  TextColumn get interCycleFuseSound =>
+      text().withDefault(const Constant('fuses/fuseburn.wav'))();
 }
 
 @DataClassName('TimerStage')
@@ -86,6 +91,7 @@ class CyclocksDao extends DatabaseAccessor<AppDatabase>
 class CyclesDao extends DatabaseAccessor<AppDatabase> with _$CyclesDaoMixin {
   CyclesDao(super.db);
   Future<int> insertCycle(CyclesCompanion cycle) => into(cycles).insert(cycle);
+  Future<bool> updateCycle(Cycle cycle) => update(cycles).replace(cycle);
   Future<List<Cycle>> getCyclesForCyclock(int cyclockId) {
     return (select(cycles)
           ..where((t) => t.cyclockId.equals(cyclockId))
@@ -161,7 +167,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -171,6 +177,13 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
         await migrator.createTable(appSettings);
+      }
+      if (from < 3) {
+        await migrator.addColumn(cyclocks, cyclocks.icon);
+        await migrator.addColumn(cyclocks, cyclocks.completionCue);
+        await migrator.addColumn(cycles, cycles.hasInterCycleFuse);
+        await migrator.addColumn(cycles, cycles.interCycleFuseDuration);
+        await migrator.addColumn(cycles, cycles.interCycleFuseSound);
       }
     },
     beforeOpen: (_) async {

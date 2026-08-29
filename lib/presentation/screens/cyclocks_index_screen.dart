@@ -4,6 +4,8 @@ import 'package:cyclocks/presentation/screens/cyclock_running_screen.dart';
 import 'package:cyclocks/presentation/screens/settings_screen.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
+import 'package:cyclocks/helpers/cyclock_colors.dart';
+import 'package:cyclocks/helpers/cyclock_icons.dart';
 
 class CyclocksIndexScreen extends StatefulWidget {
   final AppDatabase database;
@@ -67,7 +69,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
           secondaryColor = _parseColor(sortedEntries[1].key);
         } else {
           // If only one color is used, derive a lighter/darker shade or use white
-          secondaryColor = Colors.white.withOpacity(0.5);
+          secondaryColor = Colors.white.withValues(alpha: 0.5);
         }
       }
 
@@ -83,30 +85,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
   }
 
   Color _parseColor(String colorString) {
-    switch (colorString.toLowerCase()) {
-      case 'red':
-        return Colors.red;
-      case 'green':
-        return Colors.green;
-      case 'blue':
-        return Colors.blue;
-      case 'pink':
-        return Colors.pink;
-      case 'grey':
-        return Colors.grey;
-      case 'orange':
-        return Colors.orange;
-      case 'purple':
-        return Colors.purple;
-      case 'teal':
-        return Colors.teal;
-      case 'amber':
-        return Colors.amber;
-      case 'darkblue':
-        return Colors.blue[900]!;
-      default:
-        return Colors.blue;
-    }
+    return cyclockColorFromName(colorString);
   }
 
   Color _getContrastingColor(Color background) {
@@ -258,10 +237,11 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                           ),
                         ],
                       ),
-                      child: Icon(
-                        Icons.timer,
-                        color: iconGlyphColor, // Ensure icon is visible
+                      child: CyclockIconGlyph(
+                        iconId: cyclock.icon,
+                        color: iconGlyphColor,
                         size: 25,
+                        semanticLabel: '${cyclock.name} icon',
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -290,7 +270,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
               icon: Icon(
                 Icons.more_vert,
                 size: 20,
-                color: textColor.withOpacity(0.7),
+                color: textColor.withValues(alpha: 0.7),
               ),
               tooltip: 'Options',
               onSelected: (value) {
@@ -359,7 +339,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
               Icons.add,
               size: 40,
               color:
-                  Theme.of(context).iconTheme.color?.withOpacity(0.5) ??
+                  Theme.of(context).iconTheme.color?.withValues(alpha: 0.5) ??
                   Colors.grey,
             ),
             const SizedBox(height: 8),
@@ -370,7 +350,7 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
                 color:
                     Theme.of(
                       context,
-                    ).textTheme.bodyMedium?.color?.withOpacity(0.7) ??
+                    ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7) ??
                     Colors.grey,
               ),
             ),

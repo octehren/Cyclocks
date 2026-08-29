@@ -1,7 +1,7 @@
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/cyclock_colors.dart';
+import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/cyclock_navigation.dart';
-import 'package:cyclocks/helpers/cyclocks_icon_assets.dart';
 import 'package:cyclocks/helpers/database_helper.dart';
 import 'package:cyclocks/helpers/timer_engine.dart';
 import 'package:cyclocks/main.dart';
@@ -13,7 +13,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'support/fake_android_permission_gateway.dart';
@@ -57,6 +56,7 @@ void main() {
     expect(session.stages.first.stage.name, 'Fuse');
     expect(session.currentCycleColor, 'black');
     expect(engine.initializedStages, hasLength(9));
+    expect(engine.completionCue, 'completion_cues/longbell.wav');
 
     session.start();
     expect(session.hasActiveCyclock, isTrue);
@@ -160,17 +160,11 @@ void main() {
       find.byKey(const Key('activeCyclockArtworkBackground')),
     );
     expect(artworkBackground.color, Colors.black87);
-    final artwork = tester.widget<SvgPicture>(
+    final artwork = tester.widget<CyclockIconGlyph>(
       find.byKey(const Key('activeCyclockIcon')),
     );
-    expect(
-      (artwork.bytesLoader as SvgAssetLoader).assetName,
-      cyclocksSymbolAsset,
-    );
-    expect(
-      artwork.colorFilter,
-      const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-    );
+    expect(artwork.iconId, 'tomato');
+    expect(artwork.color, Colors.white);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.textContaining('Fuse'), findsOneWidget);
 
@@ -198,6 +192,80 @@ void main() {
     await tester.tap(find.byKey(const Key('activeCyclockMiniPlayer')));
     expect(opened, isTrue);
   });
+
+  testWidgets('completion keeps the running screen on its final timed step', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    await session.prepareCyclock(pomodoro);
+    session.start();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: permissions),
+        ],
+        child: MaterialApp(
+          home: CyclockRunningScreen(database: database, cyclock: pomodoro),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    engine.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(session.currentStageIndex, session.stages.length - 1);
+    expect(session.completionSerial, 1);
+    expect(find.text('Workout Complete!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'inserts inter-cycle fuses only between loops and passes completion cue',
+    () async {
+      final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+      final cycles = await database.cyclesDao.getCyclesForCyclock(pomodoro.id);
+      await database.cyclesDao.updateCycle(
+        cycles.first.copyWith(
+          hasInterCycleFuse: true,
+          interCycleFuseDuration: 12,
+          interCycleFuseSound: 'fuses/teevea.wav',
+        ),
+      );
+
+      await session.prepareCyclock(pomodoro);
+
+      expect(session.stages.map((entry) => entry.stage.name), [
+        'Fuse',
+        'Work',
+        'Short Break',
+        'Inter-cycle fuse',
+        'Work',
+        'Short Break',
+        'Inter-cycle fuse',
+        'Work',
+        'Short Break',
+        'Work',
+        'Long Break',
+      ]);
+      final interCycleFuses = session.stages
+          .where((entry) => entry.stage.name == 'Inter-cycle fuse')
+          .toList();
+      expect(interCycleFuses, hasLength(2));
+      expect(interCycleFuses.last.stage.durationSeconds, 12);
+      expect(interCycleFuses.last.stage.sound, 'fuses/teevea.wav');
+      expect(session.stages.last.stage.name, 'Long Break');
+      expect(engine.completionCue, pomodoro.completionCue);
+    },
+  );
 
   test('Cyclock foreground colors contrast with their backgrounds', () {
     expect(cyclockForegroundColor(cyclockColorFromName('amber')), Colors.black);
@@ -355,6 +423,7 @@ class FakeCyclockTimerEngine implements CyclockTimerEngine {
   bool isPaused = false;
 
   List<TimerStage> initializedStages = const [];
+  String? completionCue;
   bool disposed = false;
 
   @override
@@ -370,12 +439,12 @@ class FakeCyclockTimerEngine implements CyclockTimerEngine {
 
   @override
   void initialize(
-    List<TimerStage> stages,
-    int totalCycles, {
-    bool repeatIndefinitely = false,
+    List<TimerStage> stages, {
+    required String completionCue,
     String cyclockName = 'Cyclock',
   }) {
     initializedStages = stages;
+    this.completionCue = completionCue;
     remainingSeconds = stages.isEmpty ? 0 : stages.first.durationSeconds;
   }
 
@@ -417,5 +486,14 @@ class FakeCyclockTimerEngine implements CyclockTimerEngine {
   @override
   void dispose() {
     disposed = true;
+  }
+
+  void complete() {
+    currentStageIndex = initializedStages.length;
+    remainingSeconds = 0;
+    isRunning = false;
+    isPaused = false;
+    onRunningStateChanged?.call(isRunning, isPaused);
+    onAllCyclesComplete?.call();
   }
 }

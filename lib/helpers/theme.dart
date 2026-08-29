@@ -21,7 +21,7 @@ class AppColors {
   static const Color primaryPink = Color(0xFFC2185B);
   static const Color primaryTeal = Color(0xFF00796B);
   static const Color primaryAmber = Color(0xFFFFA000);
-  
+
   // Secondary colors
   static const Color secondaryRed = Color(0xFFFFCDD2);
   static const Color secondaryGreen = Color(0xFFC8E6C9);
@@ -31,7 +31,7 @@ class AppColors {
   static const Color secondaryPink = Color(0xFFF8BBD0);
   static const Color secondaryTeal = Color(0xFFB2DFDB);
   static const Color secondaryAmber = Color(0xFFFFECB3);
-  
+
   // Get secondary color for a primary color
   static Color getSecondaryColor(Color primary) {
     if (primary == primaryRed) return secondaryRed;
@@ -53,12 +53,10 @@ class AppTheme {
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       secondary: AppColors.secondary,
-      background: AppColors.background,
       surface: AppColors.surface,
       error: AppColors.error,
       onPrimary: AppColors.onPrimary,
       onSecondary: AppColors.onSecondary,
-      onBackground: AppColors.onBackground,
       onSurface: AppColors.onSurface,
       onError: AppColors.onError,
     ),

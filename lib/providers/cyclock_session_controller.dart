@@ -89,6 +89,7 @@ class CyclockSessionController extends ChangeNotifier {
     }
 
     final cycles = await _database.cyclesDao.getCyclesForCyclock(cyclock.id);
+    var syntheticStageId = -2;
     for (final cycle in cycles) {
       final cycleStages = await _database.timerStagesDao.getStagesForCycle(
         cycle.id,
@@ -99,6 +100,25 @@ class CyclockSessionController extends ChangeNotifier {
             CyclockSessionStage(
               stage: stage,
               cycleColor: cycle.backgroundColor,
+            ),
+          );
+        }
+        final hasAnotherLoop = repeat < cycle.repeatCount - 1;
+        if (cycle.hasInterCycleFuse &&
+            cycle.repeatCount >= 2 &&
+            hasAnotherLoop) {
+          flattened.add(
+            CyclockSessionStage(
+              stage: TimerStage(
+                id: syntheticStageId--,
+                cycleId: cycle.id,
+                orderIndex: cycleStages.length,
+                name: 'Inter-cycle fuse',
+                durationSeconds: cycle.interCycleFuseDuration,
+                color: 'amber',
+                sound: cycle.interCycleFuseSound,
+              ),
+              cycleColor: 'black',
             ),
           );
         }
@@ -123,8 +143,7 @@ class CyclockSessionController extends ChangeNotifier {
 
     engine.initialize(
       flattened.map((entry) => entry.stage).toList(growable: false),
-      1,
-      repeatIndefinitely: cyclock.repeatIndefinitely,
+      completionCue: cyclock.completionCue,
       cyclockName: cyclock.name,
     );
     _attachEngineCallbacks(engine);
@@ -144,7 +163,9 @@ class CyclockSessionController extends ChangeNotifier {
     engine.onRunningStateChanged = (isRunning, isPaused) {
       _isRunning = isRunning;
       _isPaused = isPaused;
-      _currentStageIndex = engine.currentStageIndex;
+      _currentStageIndex = _stages.isEmpty
+          ? 0
+          : engine.currentStageIndex.clamp(0, _stages.length - 1);
       _remainingSeconds = engine.remainingSeconds;
       notifyListeners();
     };

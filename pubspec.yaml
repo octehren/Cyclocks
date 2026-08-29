@@ -76,7 +76,9 @@ flutter:
   uses-material-design: true
   
   assets:
-    - assets/sounds/
+    - assets/sounds/completion_cues/
+    - assets/sounds/fuses/
+    - assets/sounds/timers/
     - assets/icon/cyclocks_symbol.svg
     - assets/icon/platforms/
   # To add assets to your application, add an assets section, like this:

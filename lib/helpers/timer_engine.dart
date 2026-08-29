@@ -6,6 +6,21 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:cyclocks/helpers/audio_player_singleton.dart';
 import 'package:flutter/foundation.dart';
 
+abstract interface class CyclockWakeLock {
+  Future<void> enable();
+  Future<void> disable();
+}
+
+class SystemCyclockWakeLock implements CyclockWakeLock {
+  const SystemCyclockWakeLock();
+
+  @override
+  Future<void> enable() => WakelockPlus.enable();
+
+  @override
+  Future<void> disable() => WakelockPlus.disable();
+}
+
 abstract interface class CyclockTimerEngine {
   int get currentCycle;
   int get currentStageIndex;
@@ -20,9 +35,8 @@ abstract interface class CyclockTimerEngine {
   set onRunningStateChanged(Function(bool isRunning, bool isPaused)? callback);
 
   void initialize(
-    List<TimerStage> stages,
-    int totalCycles, {
-    bool repeatIndefinitely = false,
+    List<TimerStage> stages, {
+    required String completionCue,
     String cyclockName = 'Cyclock',
   });
   void start();
@@ -34,8 +48,13 @@ abstract interface class CyclockTimerEngine {
 }
 
 class TimerEngine implements CyclockTimerEngine {
-  TimerEngine({CyclockNotifications? notifications})
-    : _notifications = notifications ?? cyclockNotificationService {
+  TimerEngine({
+    CyclockNotifications? notifications,
+    CyclockAudioPlayer? audioPlayer,
+    CyclockWakeLock? wakeLock,
+  }) : _notifications = notifications ?? cyclockNotificationService,
+       _audioPlayer = audioPlayer ?? AudioPlayerSingleton(),
+       _wakeLock = wakeLock ?? const SystemCyclockWakeLock() {
     _notificationActionSubscription = _notifications.actions.listen((action) {
       switch (action) {
         case CyclockNotificationAction.pause:
@@ -48,8 +67,8 @@ class TimerEngine implements CyclockTimerEngine {
     });
   }
 
-  // Use the singleton instance
-  final AudioPlayerSingleton _audioPlayer = AudioPlayerSingleton();
+  final CyclockAudioPlayer _audioPlayer;
+  final CyclockWakeLock _wakeLock;
   final CyclockNotifications _notifications;
   late final StreamSubscription<CyclockNotificationAction>
   _notificationActionSubscription;
@@ -58,14 +77,11 @@ class TimerEngine implements CyclockTimerEngine {
   List<TimerStage> _stages = [];
   int _currentStageIndex = 0;
   int _currentCycle = 0;
-  int _totalCycles = 1;
   bool _isRunning = false;
   bool _isPaused = false;
   DateTime? _stageEndTime;
   String _cyclockName = 'Cyclock';
-
-  // Track which sound is currently playing (for loops)
-  String? _currentlyPlayingLoop;
+  String _completionCue = 'completion_cues/longbell.wav';
 
   Function(int stageIndex, int remainingSeconds)? onTick;
   Function(int stageIndex)? onStageComplete;
@@ -87,19 +103,17 @@ class TimerEngine implements CyclockTimerEngine {
 
   @override
   void initialize(
-    List<TimerStage> stages,
-    int totalCycles, {
-    bool repeatIndefinitely = false,
+    List<TimerStage> stages, {
+    required String completionCue,
     String cyclockName = 'Cyclock',
   }) {
     _stages = stages;
     _cyclockName = cyclockName;
-    _totalCycles = repeatIndefinitely ? 999999 : totalCycles;
+    _completionCue = completionCue;
     _currentCycle = 0;
     _currentStageIndex = 0;
     _isRunning = false;
     _isPaused = false;
-    _currentlyPlayingLoop = null;
 
     if (_stages.isNotEmpty) {
       _remainingSeconds = _stages.first.durationSeconds;
@@ -115,7 +129,7 @@ class TimerEngine implements CyclockTimerEngine {
     _notifyRunningStateChanged();
 
     // ENABLE WAKELOCK: Keep screen on while timer runs
-    WakelockPlus.enable();
+    _runWakelockTask(_wakeLock.enable());
 
     // Play sound immediately when starting/resuming a stage
     _playCurrentStageSound();
@@ -144,7 +158,7 @@ class TimerEngine implements CyclockTimerEngine {
     _isPaused = false;
     _notifyRunningStateChanged();
     // RE-ENABLE WAKELOCK: Keep screen on while timer runs
-    WakelockPlus.enable();
+    _runWakelockTask(_wakeLock.enable());
     _audioPlayer.resume(); // Resume audio
 
     _startTicker();
@@ -154,7 +168,6 @@ class TimerEngine implements CyclockTimerEngine {
   void stop() {
     _currentTimer?.cancel();
     _audioPlayer.stop();
-    _currentlyPlayingLoop = null;
     _isRunning = false;
     _isPaused = false;
     _stageEndTime = null;
@@ -167,7 +180,7 @@ class TimerEngine implements CyclockTimerEngine {
     _notifyRunningStateChanged();
 
     // DISABLE WAKELOCK
-    WakelockPlus.disable();
+    _runWakelockTask(_wakeLock.disable());
 
     // CANCEL ALARMS AND THE ACTIVE CONTROL
     _runNotificationTask(_notifications.cancelStageEnd());
@@ -197,7 +210,6 @@ class TimerEngine implements CyclockTimerEngine {
       if (_remainingSeconds <= 0) {
         timer.cancel();
         _audioPlayer.stop(); // Stop any looping sounds from previous stage
-        _currentlyPlayingLoop = null;
         // Timer finished normally while app was open,
         // cancel the backup notification so we don't get double sound.
         _runNotificationTask(_notifications.cancelStageEnd());
@@ -234,10 +246,8 @@ class TimerEngine implements CyclockTimerEngine {
     String nextUp = "Next stage starting";
     if (_currentStageIndex + 1 < _stages.length) {
       nextUp = "Up next: ${_stages[_currentStageIndex + 1].name}";
-    } else if (_currentCycle + 1 < _totalCycles) {
-      nextUp = "Cycle complete. Starting next loop.";
     } else {
-      nextUp = "Workout Complete!";
+      nextUp = "Cyclock complete!";
     }
 
     await _notifications.scheduleStageEnd(
@@ -282,30 +292,36 @@ class TimerEngine implements CyclockTimerEngine {
     }
   }
 
+  void _runWakelockTask(Future<void> task) {
+    unawaited(_reportWakelockFailure(task));
+  }
+
+  Future<void> _reportWakelockFailure(Future<void> task) async {
+    try {
+      await task;
+    } catch (error) {
+      debugPrint('Wakelock error: $error');
+    }
+  }
+
   Future<void> _playCurrentStageSound() async {
     if (_currentStageIndex >= _stages.length) return;
 
     final stage = _stages[_currentStageIndex];
-    final soundDef = SoundHelper.getByFileName(stage.sound);
+    final soundDef = SoundHelper.getByAssetPath(stage.sound);
 
     if (soundDef == null) return;
 
     try {
       await _audioPlayer.stop(); // Stop previous sound
 
-      if (soundDef.type == SoundType.loop) {
-        // For Fuse/Loops: Set to loop and play
-        //await _audioPlayer.setReleaseMode(ReleaseMode.loop);
-        await _audioPlayer.playSound(soundDef.fileName, loop: true);
-        _currentlyPlayingLoop = soundDef.fileName;
+      if (soundDef.loops) {
+        await _audioPlayer.playSound(soundDef.assetPath, loop: true);
       } else {
-        // For Triggers: Set to stop (play once) and play
-        //await _audioPlayer.player.setReleaseMode(ReleaseMode.stop);
-        await _audioPlayer.playSound(soundDef.fileName, loop: false);
-        _currentlyPlayingLoop = null;
+        await _audioPlayer.playSound(soundDef.assetPath, loop: false);
       }
     } catch (e) {
-      print('Error playing sound: $e');
+      debugPrint('Error playing sound: $e');
     }
   }
 
@@ -331,21 +347,25 @@ class TimerEngine implements CyclockTimerEngine {
   void _handleCycleCompletion() {
     _currentCycle++;
     onCycleComplete?.call();
+    _isRunning = false;
+    _isPaused = false;
+    _stageEndTime = null;
+    unawaited(_playCompletionCue());
+    _runWakelockTask(_wakeLock.disable());
+    _notifyRunningStateChanged();
+    _runNotificationTask(_notifications.cancelStageEnd());
+    _runNotificationTask(_notifications.stopActiveCyclock());
+    onAllCyclesComplete?.call();
+  }
 
-    if (_currentCycle >= _totalCycles) {
-      _isRunning = false;
-      _isPaused = false;
-      _stageEndTime = null;
-      _audioPlayer.stop();
-      _currentlyPlayingLoop = null;
-      WakelockPlus.disable();
-      _notifyRunningStateChanged();
-      _runNotificationTask(_notifications.cancelStageEnd());
-      _runNotificationTask(_notifications.stopActiveCyclock());
-      onAllCyclesComplete?.call();
-    } else {
-      _currentStageIndex = 0;
-      _handleStageTransition();
+  Future<void> _playCompletionCue() async {
+    final sound = SoundHelper.getByAssetPath(_completionCue);
+    if (sound == null || sound.type != SoundType.completion) return;
+
+    try {
+      await _audioPlayer.playSound(sound.assetPath, loop: false);
+    } catch (error) {
+      debugPrint('Error playing completion cue: $error');
     }
   }
 
@@ -356,8 +376,7 @@ class TimerEngine implements CyclockTimerEngine {
     // Don't dispose the singleton here - it's used elsewhere
     // Just stop any playing sound
     _audioPlayer.stop();
-    _currentlyPlayingLoop = null;
-    WakelockPlus.disable();
+    _runWakelockTask(_wakeLock.disable());
     _runNotificationTask(_notifications.cancelStageEnd());
     _runNotificationTask(_notifications.stopActiveCyclock());
   }

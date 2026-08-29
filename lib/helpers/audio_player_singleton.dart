@@ -1,5 +1,6 @@
 // helpers/audio_player_singleton.dart
 import 'package:audioplayers/audioplayers.dart';
+import 'package:cyclocks/helpers/sound_helper.dart';
 import 'package:flutter/foundation.dart';
 
 /// Timer cues are alarms rather than media. Android uses this context to route
@@ -21,7 +22,14 @@ AudioContext? timerAlertAudioContextForPlatform(
   return timerAlertAudioContext;
 }
 
-class AudioPlayerSingleton {
+abstract interface class CyclockAudioPlayer {
+  Future<void> playSound(String assetPath, {bool loop = false});
+  Future<void> stop();
+  Future<void> pause();
+  Future<void> resume();
+}
+
+class AudioPlayerSingleton implements CyclockAudioPlayer {
   static final AudioPlayerSingleton _instance =
       AudioPlayerSingleton._internal();
   final AudioPlayer _player = AudioPlayer();
@@ -30,11 +38,12 @@ class AudioPlayerSingleton {
 
   AudioPlayerSingleton._internal();
 
-  Future<void> playSound(String fileName, {bool loop = false}) async {
+  @override
+  Future<void> playSound(String assetPath, {bool loop = false}) async {
     await _player.stop();
     await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
     await _player.play(
-      AssetSource('sounds/$fileName'),
+      AssetSource('sounds/${SoundHelper.resolveAssetPath(assetPath)}'),
       ctx: timerAlertAudioContextForPlatform(
         defaultTargetPlatform,
         isWeb: kIsWeb,
@@ -44,14 +53,17 @@ class AudioPlayerSingleton {
 
   AudioPlayer get player => _player;
 
+  @override
   Future<void> stop() async {
     await _player.stop();
   }
 
+  @override
   Future<void> pause() async {
     await _player.pause();
   }
 
+  @override
   Future<void> resume() async {
     await _player.resume();
   }

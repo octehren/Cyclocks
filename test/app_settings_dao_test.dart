@@ -42,6 +42,27 @@ void main() {
     final database = AppDatabase.namedConstructorForTestingOnly(
       NativeDatabase.memory(
         setup: (rawDatabase) {
+          rawDatabase.execute('''
+            CREATE TABLE cyclocks (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL,
+              color_palette TEXT NOT NULL,
+              repeat_indefinitely INTEGER NOT NULL DEFAULT 0,
+              has_fuse INTEGER NOT NULL DEFAULT 0,
+              fuse_duration INTEGER NOT NULL DEFAULT 10,
+              fuse_sound TEXT NOT NULL DEFAULT 'fuseburn.wav'
+            )
+          ''');
+          rawDatabase.execute('''
+            CREATE TABLE cycles (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              cyclock_id INTEGER NOT NULL,
+              order_index INTEGER NOT NULL,
+              name TEXT NOT NULL DEFAULT 'Cycle',
+              repeat_count INTEGER NOT NULL DEFAULT 1,
+              background_color TEXT NOT NULL DEFAULT 'blue'
+            )
+          ''');
           rawDatabase.userVersion = 1;
         },
       ),
@@ -56,6 +77,6 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
   });
 }

@@ -57,19 +57,27 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _repeatIndefinitelyMeta =
-      const VerificationMeta('repeatIndefinitely');
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
   @override
-  late final GeneratedColumn<bool> repeatIndefinitely = GeneratedColumn<bool>(
-    'repeat_indefinitely',
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
     aliasedName,
     false,
-    type: DriftSqlType.bool,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("repeat_indefinitely" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
+    defaultValue: const Constant('timer'),
+  );
+  static const VerificationMeta _completionCueMeta = const VerificationMeta(
+    'completionCue',
+  );
+  @override
+  late final GeneratedColumn<String> completionCue = GeneratedColumn<String>(
+    'completion_cue',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('completion_cues/longbell.wav'),
   );
   static const VerificationMeta _hasFuseMeta = const VerificationMeta(
     'hasFuse',
@@ -108,14 +116,15 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('fuseburn.wav'),
+    defaultValue: const Constant('fuses/fuseburn.wav'),
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     name,
     colorPalette,
-    repeatIndefinitely,
+    icon,
+    completionCue,
     hasFuse,
     fuseDuration,
     fuseSound,
@@ -154,12 +163,18 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
     } else if (isInserting) {
       context.missing(_colorPaletteMeta);
     }
-    if (data.containsKey('repeat_indefinitely')) {
+    if (data.containsKey('icon')) {
       context.handle(
-        _repeatIndefinitelyMeta,
-        repeatIndefinitely.isAcceptableOrUnknown(
-          data['repeat_indefinitely']!,
-          _repeatIndefinitelyMeta,
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('completion_cue')) {
+      context.handle(
+        _completionCueMeta,
+        completionCue.isAcceptableOrUnknown(
+          data['completion_cue']!,
+          _completionCueMeta,
         ),
       );
     }
@@ -205,9 +220,13 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
         DriftSqlType.string,
         data['${effectivePrefix}color_palette'],
       )!,
-      repeatIndefinitely: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}repeat_indefinitely'],
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      completionCue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completion_cue'],
       )!,
       hasFuse: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -234,7 +253,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
   final int id;
   final String name;
   final String colorPalette;
-  final bool repeatIndefinitely;
+  final String icon;
+  final String completionCue;
   final bool hasFuse;
   final int fuseDuration;
   final String fuseSound;
@@ -242,7 +262,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     required this.id,
     required this.name,
     required this.colorPalette,
-    required this.repeatIndefinitely,
+    required this.icon,
+    required this.completionCue,
     required this.hasFuse,
     required this.fuseDuration,
     required this.fuseSound,
@@ -253,7 +274,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['color_palette'] = Variable<String>(colorPalette);
-    map['repeat_indefinitely'] = Variable<bool>(repeatIndefinitely);
+    map['icon'] = Variable<String>(icon);
+    map['completion_cue'] = Variable<String>(completionCue);
     map['has_fuse'] = Variable<bool>(hasFuse);
     map['fuse_duration'] = Variable<int>(fuseDuration);
     map['fuse_sound'] = Variable<String>(fuseSound);
@@ -265,7 +287,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
       id: Value(id),
       name: Value(name),
       colorPalette: Value(colorPalette),
-      repeatIndefinitely: Value(repeatIndefinitely),
+      icon: Value(icon),
+      completionCue: Value(completionCue),
       hasFuse: Value(hasFuse),
       fuseDuration: Value(fuseDuration),
       fuseSound: Value(fuseSound),
@@ -281,7 +304,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       colorPalette: serializer.fromJson<String>(json['colorPalette']),
-      repeatIndefinitely: serializer.fromJson<bool>(json['repeatIndefinitely']),
+      icon: serializer.fromJson<String>(json['icon']),
+      completionCue: serializer.fromJson<String>(json['completionCue']),
       hasFuse: serializer.fromJson<bool>(json['hasFuse']),
       fuseDuration: serializer.fromJson<int>(json['fuseDuration']),
       fuseSound: serializer.fromJson<String>(json['fuseSound']),
@@ -294,7 +318,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'colorPalette': serializer.toJson<String>(colorPalette),
-      'repeatIndefinitely': serializer.toJson<bool>(repeatIndefinitely),
+      'icon': serializer.toJson<String>(icon),
+      'completionCue': serializer.toJson<String>(completionCue),
       'hasFuse': serializer.toJson<bool>(hasFuse),
       'fuseDuration': serializer.toJson<int>(fuseDuration),
       'fuseSound': serializer.toJson<String>(fuseSound),
@@ -305,7 +330,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     int? id,
     String? name,
     String? colorPalette,
-    bool? repeatIndefinitely,
+    String? icon,
+    String? completionCue,
     bool? hasFuse,
     int? fuseDuration,
     String? fuseSound,
@@ -313,7 +339,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     id: id ?? this.id,
     name: name ?? this.name,
     colorPalette: colorPalette ?? this.colorPalette,
-    repeatIndefinitely: repeatIndefinitely ?? this.repeatIndefinitely,
+    icon: icon ?? this.icon,
+    completionCue: completionCue ?? this.completionCue,
     hasFuse: hasFuse ?? this.hasFuse,
     fuseDuration: fuseDuration ?? this.fuseDuration,
     fuseSound: fuseSound ?? this.fuseSound,
@@ -325,9 +352,10 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
       colorPalette: data.colorPalette.present
           ? data.colorPalette.value
           : this.colorPalette,
-      repeatIndefinitely: data.repeatIndefinitely.present
-          ? data.repeatIndefinitely.value
-          : this.repeatIndefinitely,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      completionCue: data.completionCue.present
+          ? data.completionCue.value
+          : this.completionCue,
       hasFuse: data.hasFuse.present ? data.hasFuse.value : this.hasFuse,
       fuseDuration: data.fuseDuration.present
           ? data.fuseDuration.value
@@ -342,7 +370,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('colorPalette: $colorPalette, ')
-          ..write('repeatIndefinitely: $repeatIndefinitely, ')
+          ..write('icon: $icon, ')
+          ..write('completionCue: $completionCue, ')
           ..write('hasFuse: $hasFuse, ')
           ..write('fuseDuration: $fuseDuration, ')
           ..write('fuseSound: $fuseSound')
@@ -355,7 +384,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     id,
     name,
     colorPalette,
-    repeatIndefinitely,
+    icon,
+    completionCue,
     hasFuse,
     fuseDuration,
     fuseSound,
@@ -367,7 +397,8 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
           other.id == this.id &&
           other.name == this.name &&
           other.colorPalette == this.colorPalette &&
-          other.repeatIndefinitely == this.repeatIndefinitely &&
+          other.icon == this.icon &&
+          other.completionCue == this.completionCue &&
           other.hasFuse == this.hasFuse &&
           other.fuseDuration == this.fuseDuration &&
           other.fuseSound == this.fuseSound);
@@ -377,7 +408,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   final Value<int> id;
   final Value<String> name;
   final Value<String> colorPalette;
-  final Value<bool> repeatIndefinitely;
+  final Value<String> icon;
+  final Value<String> completionCue;
   final Value<bool> hasFuse;
   final Value<int> fuseDuration;
   final Value<String> fuseSound;
@@ -385,7 +417,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.colorPalette = const Value.absent(),
-    this.repeatIndefinitely = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.completionCue = const Value.absent(),
     this.hasFuse = const Value.absent(),
     this.fuseDuration = const Value.absent(),
     this.fuseSound = const Value.absent(),
@@ -394,7 +427,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     this.id = const Value.absent(),
     required String name,
     required String colorPalette,
-    this.repeatIndefinitely = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.completionCue = const Value.absent(),
     this.hasFuse = const Value.absent(),
     this.fuseDuration = const Value.absent(),
     this.fuseSound = const Value.absent(),
@@ -404,7 +438,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? colorPalette,
-    Expression<bool>? repeatIndefinitely,
+    Expression<String>? icon,
+    Expression<String>? completionCue,
     Expression<bool>? hasFuse,
     Expression<int>? fuseDuration,
     Expression<String>? fuseSound,
@@ -413,7 +448,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (colorPalette != null) 'color_palette': colorPalette,
-      if (repeatIndefinitely != null) 'repeat_indefinitely': repeatIndefinitely,
+      if (icon != null) 'icon': icon,
+      if (completionCue != null) 'completion_cue': completionCue,
       if (hasFuse != null) 'has_fuse': hasFuse,
       if (fuseDuration != null) 'fuse_duration': fuseDuration,
       if (fuseSound != null) 'fuse_sound': fuseSound,
@@ -424,7 +460,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     Value<int>? id,
     Value<String>? name,
     Value<String>? colorPalette,
-    Value<bool>? repeatIndefinitely,
+    Value<String>? icon,
+    Value<String>? completionCue,
     Value<bool>? hasFuse,
     Value<int>? fuseDuration,
     Value<String>? fuseSound,
@@ -433,7 +470,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
       id: id ?? this.id,
       name: name ?? this.name,
       colorPalette: colorPalette ?? this.colorPalette,
-      repeatIndefinitely: repeatIndefinitely ?? this.repeatIndefinitely,
+      icon: icon ?? this.icon,
+      completionCue: completionCue ?? this.completionCue,
       hasFuse: hasFuse ?? this.hasFuse,
       fuseDuration: fuseDuration ?? this.fuseDuration,
       fuseSound: fuseSound ?? this.fuseSound,
@@ -452,8 +490,11 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     if (colorPalette.present) {
       map['color_palette'] = Variable<String>(colorPalette.value);
     }
-    if (repeatIndefinitely.present) {
-      map['repeat_indefinitely'] = Variable<bool>(repeatIndefinitely.value);
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (completionCue.present) {
+      map['completion_cue'] = Variable<String>(completionCue.value);
     }
     if (hasFuse.present) {
       map['has_fuse'] = Variable<bool>(hasFuse.value);
@@ -473,7 +514,8 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('colorPalette: $colorPalette, ')
-          ..write('repeatIndefinitely: $repeatIndefinitely, ')
+          ..write('icon: $icon, ')
+          ..write('completionCue: $completionCue, ')
           ..write('hasFuse: $hasFuse, ')
           ..write('fuseDuration: $fuseDuration, ')
           ..write('fuseSound: $fuseSound')
@@ -559,6 +601,44 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
     requiredDuringInsert: false,
     defaultValue: const Constant('blue'),
   );
+  static const VerificationMeta _hasInterCycleFuseMeta = const VerificationMeta(
+    'hasInterCycleFuse',
+  );
+  @override
+  late final GeneratedColumn<bool> hasInterCycleFuse = GeneratedColumn<bool>(
+    'has_inter_cycle_fuse',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_inter_cycle_fuse" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _interCycleFuseDurationMeta =
+      const VerificationMeta('interCycleFuseDuration');
+  @override
+  late final GeneratedColumn<int> interCycleFuseDuration = GeneratedColumn<int>(
+    'inter_cycle_fuse_duration',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  static const VerificationMeta _interCycleFuseSoundMeta =
+      const VerificationMeta('interCycleFuseSound');
+  @override
+  late final GeneratedColumn<String> interCycleFuseSound =
+      GeneratedColumn<String>(
+        'inter_cycle_fuse_sound',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('fuses/fuseburn.wav'),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -567,6 +647,9 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
     name,
     repeatCount,
     backgroundColor,
+    hasInterCycleFuse,
+    interCycleFuseDuration,
+    interCycleFuseSound,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -623,6 +706,33 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
         ),
       );
     }
+    if (data.containsKey('has_inter_cycle_fuse')) {
+      context.handle(
+        _hasInterCycleFuseMeta,
+        hasInterCycleFuse.isAcceptableOrUnknown(
+          data['has_inter_cycle_fuse']!,
+          _hasInterCycleFuseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('inter_cycle_fuse_duration')) {
+      context.handle(
+        _interCycleFuseDurationMeta,
+        interCycleFuseDuration.isAcceptableOrUnknown(
+          data['inter_cycle_fuse_duration']!,
+          _interCycleFuseDurationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('inter_cycle_fuse_sound')) {
+      context.handle(
+        _interCycleFuseSoundMeta,
+        interCycleFuseSound.isAcceptableOrUnknown(
+          data['inter_cycle_fuse_sound']!,
+          _interCycleFuseSoundMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -656,6 +766,18 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
         DriftSqlType.string,
         data['${effectivePrefix}background_color'],
       )!,
+      hasInterCycleFuse: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_inter_cycle_fuse'],
+      )!,
+      interCycleFuseDuration: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}inter_cycle_fuse_duration'],
+      )!,
+      interCycleFuseSound: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inter_cycle_fuse_sound'],
+      )!,
     );
   }
 
@@ -672,6 +794,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
   final String name;
   final int repeatCount;
   final String backgroundColor;
+  final bool hasInterCycleFuse;
+  final int interCycleFuseDuration;
+  final String interCycleFuseSound;
   const Cycle({
     required this.id,
     required this.cyclockId,
@@ -679,6 +804,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     required this.name,
     required this.repeatCount,
     required this.backgroundColor,
+    required this.hasInterCycleFuse,
+    required this.interCycleFuseDuration,
+    required this.interCycleFuseSound,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -689,6 +817,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     map['name'] = Variable<String>(name);
     map['repeat_count'] = Variable<int>(repeatCount);
     map['background_color'] = Variable<String>(backgroundColor);
+    map['has_inter_cycle_fuse'] = Variable<bool>(hasInterCycleFuse);
+    map['inter_cycle_fuse_duration'] = Variable<int>(interCycleFuseDuration);
+    map['inter_cycle_fuse_sound'] = Variable<String>(interCycleFuseSound);
     return map;
   }
 
@@ -700,6 +831,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       name: Value(name),
       repeatCount: Value(repeatCount),
       backgroundColor: Value(backgroundColor),
+      hasInterCycleFuse: Value(hasInterCycleFuse),
+      interCycleFuseDuration: Value(interCycleFuseDuration),
+      interCycleFuseSound: Value(interCycleFuseSound),
     );
   }
 
@@ -715,6 +849,13 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       name: serializer.fromJson<String>(json['name']),
       repeatCount: serializer.fromJson<int>(json['repeatCount']),
       backgroundColor: serializer.fromJson<String>(json['backgroundColor']),
+      hasInterCycleFuse: serializer.fromJson<bool>(json['hasInterCycleFuse']),
+      interCycleFuseDuration: serializer.fromJson<int>(
+        json['interCycleFuseDuration'],
+      ),
+      interCycleFuseSound: serializer.fromJson<String>(
+        json['interCycleFuseSound'],
+      ),
     );
   }
   @override
@@ -727,6 +868,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       'name': serializer.toJson<String>(name),
       'repeatCount': serializer.toJson<int>(repeatCount),
       'backgroundColor': serializer.toJson<String>(backgroundColor),
+      'hasInterCycleFuse': serializer.toJson<bool>(hasInterCycleFuse),
+      'interCycleFuseDuration': serializer.toJson<int>(interCycleFuseDuration),
+      'interCycleFuseSound': serializer.toJson<String>(interCycleFuseSound),
     };
   }
 
@@ -737,6 +881,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     String? name,
     int? repeatCount,
     String? backgroundColor,
+    bool? hasInterCycleFuse,
+    int? interCycleFuseDuration,
+    String? interCycleFuseSound,
   }) => Cycle(
     id: id ?? this.id,
     cyclockId: cyclockId ?? this.cyclockId,
@@ -744,6 +891,10 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     name: name ?? this.name,
     repeatCount: repeatCount ?? this.repeatCount,
     backgroundColor: backgroundColor ?? this.backgroundColor,
+    hasInterCycleFuse: hasInterCycleFuse ?? this.hasInterCycleFuse,
+    interCycleFuseDuration:
+        interCycleFuseDuration ?? this.interCycleFuseDuration,
+    interCycleFuseSound: interCycleFuseSound ?? this.interCycleFuseSound,
   );
   Cycle copyWithCompanion(CyclesCompanion data) {
     return Cycle(
@@ -759,6 +910,15 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       backgroundColor: data.backgroundColor.present
           ? data.backgroundColor.value
           : this.backgroundColor,
+      hasInterCycleFuse: data.hasInterCycleFuse.present
+          ? data.hasInterCycleFuse.value
+          : this.hasInterCycleFuse,
+      interCycleFuseDuration: data.interCycleFuseDuration.present
+          ? data.interCycleFuseDuration.value
+          : this.interCycleFuseDuration,
+      interCycleFuseSound: data.interCycleFuseSound.present
+          ? data.interCycleFuseSound.value
+          : this.interCycleFuseSound,
     );
   }
 
@@ -770,7 +930,10 @@ class Cycle extends DataClass implements Insertable<Cycle> {
           ..write('orderIndex: $orderIndex, ')
           ..write('name: $name, ')
           ..write('repeatCount: $repeatCount, ')
-          ..write('backgroundColor: $backgroundColor')
+          ..write('backgroundColor: $backgroundColor, ')
+          ..write('hasInterCycleFuse: $hasInterCycleFuse, ')
+          ..write('interCycleFuseDuration: $interCycleFuseDuration, ')
+          ..write('interCycleFuseSound: $interCycleFuseSound')
           ..write(')'))
         .toString();
   }
@@ -783,6 +946,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     name,
     repeatCount,
     backgroundColor,
+    hasInterCycleFuse,
+    interCycleFuseDuration,
+    interCycleFuseSound,
   );
   @override
   bool operator ==(Object other) =>
@@ -793,7 +959,10 @@ class Cycle extends DataClass implements Insertable<Cycle> {
           other.orderIndex == this.orderIndex &&
           other.name == this.name &&
           other.repeatCount == this.repeatCount &&
-          other.backgroundColor == this.backgroundColor);
+          other.backgroundColor == this.backgroundColor &&
+          other.hasInterCycleFuse == this.hasInterCycleFuse &&
+          other.interCycleFuseDuration == this.interCycleFuseDuration &&
+          other.interCycleFuseSound == this.interCycleFuseSound);
 }
 
 class CyclesCompanion extends UpdateCompanion<Cycle> {
@@ -803,6 +972,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
   final Value<String> name;
   final Value<int> repeatCount;
   final Value<String> backgroundColor;
+  final Value<bool> hasInterCycleFuse;
+  final Value<int> interCycleFuseDuration;
+  final Value<String> interCycleFuseSound;
   const CyclesCompanion({
     this.id = const Value.absent(),
     this.cyclockId = const Value.absent(),
@@ -810,6 +982,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     this.name = const Value.absent(),
     this.repeatCount = const Value.absent(),
     this.backgroundColor = const Value.absent(),
+    this.hasInterCycleFuse = const Value.absent(),
+    this.interCycleFuseDuration = const Value.absent(),
+    this.interCycleFuseSound = const Value.absent(),
   });
   CyclesCompanion.insert({
     this.id = const Value.absent(),
@@ -818,6 +993,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     this.name = const Value.absent(),
     this.repeatCount = const Value.absent(),
     this.backgroundColor = const Value.absent(),
+    this.hasInterCycleFuse = const Value.absent(),
+    this.interCycleFuseDuration = const Value.absent(),
+    this.interCycleFuseSound = const Value.absent(),
   }) : cyclockId = Value(cyclockId),
        orderIndex = Value(orderIndex);
   static Insertable<Cycle> custom({
@@ -827,6 +1005,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     Expression<String>? name,
     Expression<int>? repeatCount,
     Expression<String>? backgroundColor,
+    Expression<bool>? hasInterCycleFuse,
+    Expression<int>? interCycleFuseDuration,
+    Expression<String>? interCycleFuseSound,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -835,6 +1016,11 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
       if (name != null) 'name': name,
       if (repeatCount != null) 'repeat_count': repeatCount,
       if (backgroundColor != null) 'background_color': backgroundColor,
+      if (hasInterCycleFuse != null) 'has_inter_cycle_fuse': hasInterCycleFuse,
+      if (interCycleFuseDuration != null)
+        'inter_cycle_fuse_duration': interCycleFuseDuration,
+      if (interCycleFuseSound != null)
+        'inter_cycle_fuse_sound': interCycleFuseSound,
     });
   }
 
@@ -845,6 +1031,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     Value<String>? name,
     Value<int>? repeatCount,
     Value<String>? backgroundColor,
+    Value<bool>? hasInterCycleFuse,
+    Value<int>? interCycleFuseDuration,
+    Value<String>? interCycleFuseSound,
   }) {
     return CyclesCompanion(
       id: id ?? this.id,
@@ -853,6 +1042,10 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
       name: name ?? this.name,
       repeatCount: repeatCount ?? this.repeatCount,
       backgroundColor: backgroundColor ?? this.backgroundColor,
+      hasInterCycleFuse: hasInterCycleFuse ?? this.hasInterCycleFuse,
+      interCycleFuseDuration:
+          interCycleFuseDuration ?? this.interCycleFuseDuration,
+      interCycleFuseSound: interCycleFuseSound ?? this.interCycleFuseSound,
     );
   }
 
@@ -877,6 +1070,19 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     if (backgroundColor.present) {
       map['background_color'] = Variable<String>(backgroundColor.value);
     }
+    if (hasInterCycleFuse.present) {
+      map['has_inter_cycle_fuse'] = Variable<bool>(hasInterCycleFuse.value);
+    }
+    if (interCycleFuseDuration.present) {
+      map['inter_cycle_fuse_duration'] = Variable<int>(
+        interCycleFuseDuration.value,
+      );
+    }
+    if (interCycleFuseSound.present) {
+      map['inter_cycle_fuse_sound'] = Variable<String>(
+        interCycleFuseSound.value,
+      );
+    }
     return map;
   }
 
@@ -888,7 +1094,10 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
           ..write('orderIndex: $orderIndex, ')
           ..write('name: $name, ')
           ..write('repeatCount: $repeatCount, ')
-          ..write('backgroundColor: $backgroundColor')
+          ..write('backgroundColor: $backgroundColor, ')
+          ..write('hasInterCycleFuse: $hasInterCycleFuse, ')
+          ..write('interCycleFuseDuration: $interCycleFuseDuration, ')
+          ..write('interCycleFuseSound: $interCycleFuseSound')
           ..write(')'))
         .toString();
   }
@@ -1616,7 +1825,8 @@ typedef $$CyclocksTableCreateCompanionBuilder =
       Value<int> id,
       required String name,
       required String colorPalette,
-      Value<bool> repeatIndefinitely,
+      Value<String> icon,
+      Value<String> completionCue,
       Value<bool> hasFuse,
       Value<int> fuseDuration,
       Value<String> fuseSound,
@@ -1626,7 +1836,8 @@ typedef $$CyclocksTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> name,
       Value<String> colorPalette,
-      Value<bool> repeatIndefinitely,
+      Value<String> icon,
+      Value<String> completionCue,
       Value<bool> hasFuse,
       Value<int> fuseDuration,
       Value<String> fuseSound,
@@ -1680,8 +1891,13 @@ class $$CyclocksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get repeatIndefinitely => $composableBuilder(
-    column: $table.repeatIndefinitely,
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completionCue => $composableBuilder(
+    column: $table.completionCue,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1750,8 +1966,13 @@ class $$CyclocksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get repeatIndefinitely => $composableBuilder(
-    column: $table.repeatIndefinitely,
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completionCue => $composableBuilder(
+    column: $table.completionCue,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1791,8 +2012,11 @@ class $$CyclocksTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<bool> get repeatIndefinitely => $composableBuilder(
-    column: $table.repeatIndefinitely,
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get completionCue => $composableBuilder(
+    column: $table.completionCue,
     builder: (column) => column,
   );
 
@@ -1864,7 +2088,8 @@ class $$CyclocksTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> colorPalette = const Value.absent(),
-                Value<bool> repeatIndefinitely = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String> completionCue = const Value.absent(),
                 Value<bool> hasFuse = const Value.absent(),
                 Value<int> fuseDuration = const Value.absent(),
                 Value<String> fuseSound = const Value.absent(),
@@ -1872,7 +2097,8 @@ class $$CyclocksTableTableManager
                 id: id,
                 name: name,
                 colorPalette: colorPalette,
-                repeatIndefinitely: repeatIndefinitely,
+                icon: icon,
+                completionCue: completionCue,
                 hasFuse: hasFuse,
                 fuseDuration: fuseDuration,
                 fuseSound: fuseSound,
@@ -1882,7 +2108,8 @@ class $$CyclocksTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 required String colorPalette,
-                Value<bool> repeatIndefinitely = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String> completionCue = const Value.absent(),
                 Value<bool> hasFuse = const Value.absent(),
                 Value<int> fuseDuration = const Value.absent(),
                 Value<String> fuseSound = const Value.absent(),
@@ -1890,7 +2117,8 @@ class $$CyclocksTableTableManager
                 id: id,
                 name: name,
                 colorPalette: colorPalette,
-                repeatIndefinitely: repeatIndefinitely,
+                icon: icon,
+                completionCue: completionCue,
                 hasFuse: hasFuse,
                 fuseDuration: fuseDuration,
                 fuseSound: fuseSound,
@@ -1951,6 +2179,9 @@ typedef $$CyclesTableCreateCompanionBuilder =
       Value<String> name,
       Value<int> repeatCount,
       Value<String> backgroundColor,
+      Value<bool> hasInterCycleFuse,
+      Value<int> interCycleFuseDuration,
+      Value<String> interCycleFuseSound,
     });
 typedef $$CyclesTableUpdateCompanionBuilder =
     CyclesCompanion Function({
@@ -1960,6 +2191,9 @@ typedef $$CyclesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<int> repeatCount,
       Value<String> backgroundColor,
+      Value<bool> hasInterCycleFuse,
+      Value<int> interCycleFuseDuration,
+      Value<String> interCycleFuseSound,
     });
 
 final class $$CyclesTableReferences
@@ -2033,6 +2267,21 @@ class $$CyclesTableFilterComposer
 
   ColumnFilters<String> get backgroundColor => $composableBuilder(
     column: $table.backgroundColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasInterCycleFuse => $composableBuilder(
+    column: $table.hasInterCycleFuse,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interCycleFuseDuration => $composableBuilder(
+    column: $table.interCycleFuseDuration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get interCycleFuseSound => $composableBuilder(
+    column: $table.interCycleFuseSound,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2119,6 +2368,21 @@ class $$CyclesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get hasInterCycleFuse => $composableBuilder(
+    column: $table.hasInterCycleFuse,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interCycleFuseDuration => $composableBuilder(
+    column: $table.interCycleFuseDuration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get interCycleFuseSound => $composableBuilder(
+    column: $table.interCycleFuseSound,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CyclocksTableOrderingComposer get cyclockId {
     final $$CyclocksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2170,6 +2434,21 @@ class $$CyclesTableAnnotationComposer
 
   GeneratedColumn<String> get backgroundColor => $composableBuilder(
     column: $table.backgroundColor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasInterCycleFuse => $composableBuilder(
+    column: $table.hasInterCycleFuse,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get interCycleFuseDuration => $composableBuilder(
+    column: $table.interCycleFuseDuration,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get interCycleFuseSound => $composableBuilder(
+    column: $table.interCycleFuseSound,
     builder: (column) => column,
   );
 
@@ -2256,6 +2535,9 @@ class $$CyclesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> repeatCount = const Value.absent(),
                 Value<String> backgroundColor = const Value.absent(),
+                Value<bool> hasInterCycleFuse = const Value.absent(),
+                Value<int> interCycleFuseDuration = const Value.absent(),
+                Value<String> interCycleFuseSound = const Value.absent(),
               }) => CyclesCompanion(
                 id: id,
                 cyclockId: cyclockId,
@@ -2263,6 +2545,9 @@ class $$CyclesTableTableManager
                 name: name,
                 repeatCount: repeatCount,
                 backgroundColor: backgroundColor,
+                hasInterCycleFuse: hasInterCycleFuse,
+                interCycleFuseDuration: interCycleFuseDuration,
+                interCycleFuseSound: interCycleFuseSound,
               ),
           createCompanionCallback:
               ({
@@ -2272,6 +2557,9 @@ class $$CyclesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> repeatCount = const Value.absent(),
                 Value<String> backgroundColor = const Value.absent(),
+                Value<bool> hasInterCycleFuse = const Value.absent(),
+                Value<int> interCycleFuseDuration = const Value.absent(),
+                Value<String> interCycleFuseSound = const Value.absent(),
               }) => CyclesCompanion.insert(
                 id: id,
                 cyclockId: cyclockId,
@@ -2279,6 +2567,9 @@ class $$CyclesTableTableManager
                 name: name,
                 repeatCount: repeatCount,
                 backgroundColor: backgroundColor,
+                hasInterCycleFuse: hasInterCycleFuse,
+                interCycleFuseDuration: interCycleFuseDuration,
+                interCycleFuseSound: interCycleFuseSound,
               ),
           withReferenceMapper: (p0) => p0
               .map(
