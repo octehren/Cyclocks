@@ -48,7 +48,7 @@ class InstructionsScreen extends StatelessWidget {
               number: 5,
               title: 'Fuse Timer',
               description:
-                  'The starting fuse is an initial countdown with a looping sound. A cycle with two or more loops can also use an inter-cycle fuse between loops. It is skipped after the final loop and never plays before the completion cue.',
+                  'The starting fuse is an initial countdown with a looping sound. A cycle with two or more loops can also use an inter-cycle fuse after each loop. It skips the final loop by default, with a per-cycle option to play there too.',
             ),
 
             _buildInstructionStep(

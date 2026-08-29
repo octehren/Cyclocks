@@ -4,6 +4,7 @@ import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/helpers/sound_helper.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -67,5 +68,21 @@ void main() {
       ]),
     );
     expect(cyclockIconOptions.length, greaterThanOrEqualTo(10));
+    expect(cyclockIconFromId('pomodoro_short').label, 'Clock');
+    expect(cyclockIconFromId('pomodoro_long').label, 'Hourglass');
+  });
+
+  test('Cyclock item colors use the most frequent pair', () {
+    final colors = cyclockItemColors([
+      'red',
+      'green',
+      'red',
+      'green',
+      'red',
+      'blue',
+    ]);
+
+    expect(colors.mainColor, Colors.red);
+    expect(colors.iconBackgroundColor, Colors.green);
   });
 }

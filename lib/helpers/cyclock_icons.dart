@@ -17,12 +17,12 @@ const List<CyclockIconOption> cyclockIconOptions = [
   CyclockIconOption(id: 'tomato', label: 'Tomato', icon: Icons.circle_rounded),
   CyclockIconOption(
     id: 'pomodoro_short',
-    label: 'Pomodoro — short',
+    label: 'Clock',
     icon: Icons.alarm_rounded,
   ),
   CyclockIconOption(
     id: 'pomodoro_long',
-    label: 'Pomodoro — long',
+    label: 'Hourglass',
     icon: Icons.hourglass_bottom_rounded,
   ),
   CyclockIconOption(

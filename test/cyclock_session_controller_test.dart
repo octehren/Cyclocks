@@ -159,12 +159,22 @@ void main() {
     final artworkBackground = tester.widget<Container>(
       find.byKey(const Key('activeCyclockArtworkBackground')),
     );
-    expect(artworkBackground.color, Colors.black87);
+    expect(artworkBackground.color, session.activeCyclockColors!.mainColor);
+    final iconBackground = tester.widget<DecoratedBox>(
+      find.byKey(const Key('activeCyclockIconBackground')),
+    );
+    expect(
+      (iconBackground.decoration as BoxDecoration).color,
+      session.activeCyclockColors!.iconBackgroundColor,
+    );
     final artwork = tester.widget<CyclockIconGlyph>(
       find.byKey(const Key('activeCyclockIcon')),
     );
     expect(artwork.iconId, 'tomato');
-    expect(artwork.color, Colors.white);
+    expect(
+      artwork.color,
+      cyclockForegroundColor(session.activeCyclockColors!.iconBackgroundColor),
+    );
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.textContaining('Fuse'), findsOneWidget);
 
@@ -177,7 +187,7 @@ void main() {
             find.byKey(const Key('activeCyclockArtworkBackground')),
           )
           .color,
-      Colors.red,
+      session.activeCyclockColors!.mainColor,
     );
 
     await tester.tap(find.byKey(const Key('toggleCyclockPlayback')));
@@ -228,44 +238,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test(
-    'inserts inter-cycle fuses only between loops and passes completion cue',
-    () async {
-      final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
-      final cycles = await database.cyclesDao.getCyclesForCyclock(pomodoro.id);
-      await database.cyclesDao.updateCycle(
-        cycles.first.copyWith(
-          hasInterCycleFuse: true,
-          interCycleFuseDuration: 12,
-          interCycleFuseSound: 'fuses/teevea.wav',
-        ),
-      );
+  test('optionally inserts an inter-cycle fuse after the final loop', () async {
+    final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
+    final cycles = await database.cyclesDao.getCyclesForCyclock(pomodoro.id);
+    await database.cyclesDao.updateCycle(
+      cycles.first.copyWith(
+        hasInterCycleFuse: true,
+        interCycleFuseDuration: 12,
+        interCycleFuseSound: 'fuses/teevea.wav',
+        fuseAfterLastLoop: true,
+      ),
+    );
 
-      await session.prepareCyclock(pomodoro);
+    await session.prepareCyclock(pomodoro);
 
-      expect(session.stages.map((entry) => entry.stage.name), [
-        'Fuse',
-        'Work',
-        'Short Break',
-        'Inter-cycle fuse',
-        'Work',
-        'Short Break',
-        'Inter-cycle fuse',
-        'Work',
-        'Short Break',
-        'Work',
-        'Long Break',
-      ]);
-      final interCycleFuses = session.stages
-          .where((entry) => entry.stage.name == 'Inter-cycle fuse')
-          .toList();
-      expect(interCycleFuses, hasLength(2));
-      expect(interCycleFuses.last.stage.durationSeconds, 12);
-      expect(interCycleFuses.last.stage.sound, 'fuses/teevea.wav');
-      expect(session.stages.last.stage.name, 'Long Break');
-      expect(engine.completionCue, pomodoro.completionCue);
-    },
-  );
+    expect(session.stages.map((entry) => entry.stage.name), [
+      'Fuse',
+      'Work',
+      'Short Break',
+      'Inter-cycle fuse',
+      'Work',
+      'Short Break',
+      'Inter-cycle fuse',
+      'Work',
+      'Short Break',
+      'Inter-cycle fuse',
+      'Work',
+      'Long Break',
+    ]);
+    final interCycleFuses = session.stages
+        .where((entry) => entry.stage.name == 'Inter-cycle fuse')
+        .toList();
+    expect(interCycleFuses, hasLength(3));
+    expect(interCycleFuses.last.stage.durationSeconds, 12);
+    expect(interCycleFuses.last.stage.sound, 'fuses/teevea.wav');
+    expect(session.stages.last.stage.name, 'Long Break');
+    expect(engine.completionCue, pomodoro.completionCue);
+  });
 
   test('Cyclock foreground colors contrast with their backgrounds', () {
     expect(cyclockForegroundColor(cyclockColorFromName('amber')), Colors.black);

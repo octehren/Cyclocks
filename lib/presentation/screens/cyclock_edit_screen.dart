@@ -25,10 +25,16 @@ import 'package:flutter/material.dart';
 
 class CyclockEditScreen extends StatefulWidget {
   final AppDatabase database;
+  final Random? random;
   // If null, we are creating a new Cyclock. If provided, we are editing.
   final Cyclock? cyclock;
 
-  const CyclockEditScreen({super.key, required this.database, this.cyclock});
+  const CyclockEditScreen({
+    super.key,
+    required this.database,
+    this.cyclock,
+    this.random,
+  });
 
   @override
   State<CyclockEditScreen> createState() => _CyclockEditScreenState();
@@ -60,7 +66,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
   List<CycleForm> _cycles = [];
 
   // Constant palette for UI selection
-  final Random _random = Random();
+  late final Random _random;
 
   List<Color> get _cycleColors =>
       cyclockCycleColorNames.map(cyclockColorFromName).toList();
@@ -72,6 +78,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
   @override
   void initState() {
     super.initState();
+    _random = widget.random ?? Random();
 
     // 1. Setup Audio Listeners to update UI icons when sound starts/stops
     _playerStateSubscription = _audioPlayer.player.onPlayerStateChanged.listen((
@@ -98,6 +105,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
       _icon = cyclockIconFromId(widget.cyclock!.icon).id;
       _loadExistingCyclock();
     } else {
+      _icon = cyclockIconOptions[_random.nextInt(cyclockIconOptions.length)].id;
       _addCycle(); // Start with one empty cycle for convenience
     }
   }
@@ -183,6 +191,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
           interCycleFuseSound: SoundHelper.resolveAssetPath(
             dbCycle.interCycleFuseSound,
           ),
+          fuseAfterLastLoop: dbCycle.fuseAfterLastLoop,
           stages: formStages,
         ),
       );
@@ -210,6 +219,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         hasInterCycleFuse: false,
         interCycleFuseDuration: 10,
         interCycleFuseSound: SoundHelper.fuseSounds.first.assetPath,
+        fuseAfterLastLoop: false,
         stages: [],
       );
       newCycle.stages.add(
@@ -375,6 +385,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
             ),
             interCycleFuseDuration: Value(cycleForm.interCycleFuseDuration),
             interCycleFuseSound: Value(cycleForm.interCycleFuseSound),
+            fuseAfterLastLoop: Value(cycleForm.fuseAfterLastLoop),
           ),
         );
 
@@ -405,47 +416,67 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final actionBackground = colorScheme.primaryContainer;
+    final actionForeground = colorScheme.onPrimaryContainer;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.cyclock == null ? 'Create Cyclock' : 'Edit Cyclock'),
         actions: [
-          IconButton(icon: const Icon(Icons.save), onPressed: _saveCyclock),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Section 1: Global Settings
           Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: _buildGlobalSettings(),
-          ),
-          const Divider(thickness: 2, height: 1),
-
-          // Section 2: Reorderable List of Cycles
-          Expanded(
-            child: ReorderableListView.builder(
-              // IMPORTANT: Disable default drag handles to allow custom placement
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(
-                bottom: 80,
-                left: 16,
-                right: 16,
-                top: 16,
+            padding: const EdgeInsets.only(right: 8),
+            child: FilledButton.icon(
+              key: const Key('saveCyclockButton'),
+              style: FilledButton.styleFrom(
+                backgroundColor: actionBackground,
+                foregroundColor: actionForeground,
               ),
-              itemCount: _cycles.length,
-              onReorder: (oldIndex, newIndex) {
-                setState(() {
-                  if (oldIndex < newIndex) newIndex -= 1;
-                  final item = _cycles.removeAt(oldIndex);
-                  _cycles.insert(newIndex, item);
-                });
-              },
-              itemBuilder: (context, index) => _buildCycleCard(index),
+              onPressed: _saveCyclock,
+              icon: const Icon(Icons.save),
+              label: const Text('Save'),
             ),
           ),
         ],
       ),
+      body: ReorderableListView.builder(
+        buildDefaultDragHandles: false,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Cyclock Properties',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            _buildGlobalSettings(),
+            const SizedBox(height: 16),
+            const Divider(thickness: 2),
+            const SizedBox(height: 8),
+            Text(
+              'Cycles & Timers',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+          ],
+        ),
+        itemCount: _cycles.length,
+        onReorder: (oldIndex, newIndex) {
+          setState(() {
+            if (oldIndex < newIndex) newIndex -= 1;
+            final item = _cycles.removeAt(oldIndex);
+            _cycles.insert(newIndex, item);
+          });
+        },
+        itemBuilder: (context, index) => _buildCycleCard(index),
+      ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: actionBackground,
+        foregroundColor: actionForeground,
         onPressed: _addCycle,
         icon: const Icon(Icons.add_circle),
         label: const Text("Add Cycle"),
@@ -639,7 +670,10 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                     onChanged: (value) {
                       setState(() {
                         cycle.repeatCount = value!;
-                        if (value == 1) cycle.hasInterCycleFuse = false;
+                        if (value == 1) {
+                          cycle.hasInterCycleFuse = false;
+                          cycle.fuseAfterLastLoop = false;
+                        }
                       });
                     },
                   ),
@@ -688,15 +722,14 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                 key: ValueKey('interCycleFuse-$index'),
                 title: const Text('Inter-cycle fuse'),
                 subtitle: const Text(
-                  'Plays between this cycle’s loops. It is skipped after the '
-                  'final loop, so it never plays before the completion cue.',
+                  'Plays after each loop except the final loop by default.',
                 ),
                 value: cycle.hasInterCycleFuse,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (value) =>
                     setState(() => cycle.hasInterCycleFuse = value),
               ),
-              if (cycle.hasInterCycleFuse)
+              if (cycle.hasInterCycleFuse) ...[
                 Row(
                   children: [
                     Expanded(
@@ -739,6 +772,19 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
                     ),
                   ],
                 ),
+                SwitchListTile(
+                  key: ValueKey('interCycleFuseAfterLast-$index'),
+                  title: const Text('Play fuse after final loop too'),
+                  subtitle: const Text(
+                    'On the final cycle, the completion cue plays after this '
+                    'fuse.',
+                  ),
+                  value: cycle.fuseAfterLastLoop,
+                  contentPadding: EdgeInsets.zero,
+                  onChanged: (value) =>
+                      setState(() => cycle.fuseAfterLastLoop = value),
+                ),
+              ],
             ],
             const Divider(),
 
@@ -924,6 +970,7 @@ class CycleForm {
   bool hasInterCycleFuse;
   int interCycleFuseDuration;
   String interCycleFuseSound;
+  bool fuseAfterLastLoop;
   List<TimerStageForm> stages;
 
   CycleForm({
@@ -933,6 +980,7 @@ class CycleForm {
     required this.hasInterCycleFuse,
     required this.interCycleFuseDuration,
     required this.interCycleFuseSound,
+    required this.fuseAfterLastLoop,
     required this.stages,
   });
 }

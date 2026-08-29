@@ -639,6 +639,21 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
         requiredDuringInsert: false,
         defaultValue: const Constant('fuses/fuseburn.wav'),
       );
+  static const VerificationMeta _fuseAfterLastLoopMeta = const VerificationMeta(
+    'fuseAfterLastLoop',
+  );
+  @override
+  late final GeneratedColumn<bool> fuseAfterLastLoop = GeneratedColumn<bool>(
+    'fuse_after_last_loop',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("fuse_after_last_loop" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -650,6 +665,7 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
     hasInterCycleFuse,
     interCycleFuseDuration,
     interCycleFuseSound,
+    fuseAfterLastLoop,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -733,6 +749,15 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
         ),
       );
     }
+    if (data.containsKey('fuse_after_last_loop')) {
+      context.handle(
+        _fuseAfterLastLoopMeta,
+        fuseAfterLastLoop.isAcceptableOrUnknown(
+          data['fuse_after_last_loop']!,
+          _fuseAfterLastLoopMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -778,6 +803,10 @@ class $CyclesTable extends Cycles with TableInfo<$CyclesTable, Cycle> {
         DriftSqlType.string,
         data['${effectivePrefix}inter_cycle_fuse_sound'],
       )!,
+      fuseAfterLastLoop: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}fuse_after_last_loop'],
+      )!,
     );
   }
 
@@ -797,6 +826,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
   final bool hasInterCycleFuse;
   final int interCycleFuseDuration;
   final String interCycleFuseSound;
+  final bool fuseAfterLastLoop;
   const Cycle({
     required this.id,
     required this.cyclockId,
@@ -807,6 +837,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     required this.hasInterCycleFuse,
     required this.interCycleFuseDuration,
     required this.interCycleFuseSound,
+    required this.fuseAfterLastLoop,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -820,6 +851,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     map['has_inter_cycle_fuse'] = Variable<bool>(hasInterCycleFuse);
     map['inter_cycle_fuse_duration'] = Variable<int>(interCycleFuseDuration);
     map['inter_cycle_fuse_sound'] = Variable<String>(interCycleFuseSound);
+    map['fuse_after_last_loop'] = Variable<bool>(fuseAfterLastLoop);
     return map;
   }
 
@@ -834,6 +866,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       hasInterCycleFuse: Value(hasInterCycleFuse),
       interCycleFuseDuration: Value(interCycleFuseDuration),
       interCycleFuseSound: Value(interCycleFuseSound),
+      fuseAfterLastLoop: Value(fuseAfterLastLoop),
     );
   }
 
@@ -856,6 +889,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       interCycleFuseSound: serializer.fromJson<String>(
         json['interCycleFuseSound'],
       ),
+      fuseAfterLastLoop: serializer.fromJson<bool>(json['fuseAfterLastLoop']),
     );
   }
   @override
@@ -871,6 +905,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       'hasInterCycleFuse': serializer.toJson<bool>(hasInterCycleFuse),
       'interCycleFuseDuration': serializer.toJson<int>(interCycleFuseDuration),
       'interCycleFuseSound': serializer.toJson<String>(interCycleFuseSound),
+      'fuseAfterLastLoop': serializer.toJson<bool>(fuseAfterLastLoop),
     };
   }
 
@@ -884,6 +919,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     bool? hasInterCycleFuse,
     int? interCycleFuseDuration,
     String? interCycleFuseSound,
+    bool? fuseAfterLastLoop,
   }) => Cycle(
     id: id ?? this.id,
     cyclockId: cyclockId ?? this.cyclockId,
@@ -895,6 +931,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     interCycleFuseDuration:
         interCycleFuseDuration ?? this.interCycleFuseDuration,
     interCycleFuseSound: interCycleFuseSound ?? this.interCycleFuseSound,
+    fuseAfterLastLoop: fuseAfterLastLoop ?? this.fuseAfterLastLoop,
   );
   Cycle copyWithCompanion(CyclesCompanion data) {
     return Cycle(
@@ -919,6 +956,9 @@ class Cycle extends DataClass implements Insertable<Cycle> {
       interCycleFuseSound: data.interCycleFuseSound.present
           ? data.interCycleFuseSound.value
           : this.interCycleFuseSound,
+      fuseAfterLastLoop: data.fuseAfterLastLoop.present
+          ? data.fuseAfterLastLoop.value
+          : this.fuseAfterLastLoop,
     );
   }
 
@@ -933,7 +973,8 @@ class Cycle extends DataClass implements Insertable<Cycle> {
           ..write('backgroundColor: $backgroundColor, ')
           ..write('hasInterCycleFuse: $hasInterCycleFuse, ')
           ..write('interCycleFuseDuration: $interCycleFuseDuration, ')
-          ..write('interCycleFuseSound: $interCycleFuseSound')
+          ..write('interCycleFuseSound: $interCycleFuseSound, ')
+          ..write('fuseAfterLastLoop: $fuseAfterLastLoop')
           ..write(')'))
         .toString();
   }
@@ -949,6 +990,7 @@ class Cycle extends DataClass implements Insertable<Cycle> {
     hasInterCycleFuse,
     interCycleFuseDuration,
     interCycleFuseSound,
+    fuseAfterLastLoop,
   );
   @override
   bool operator ==(Object other) =>
@@ -962,7 +1004,8 @@ class Cycle extends DataClass implements Insertable<Cycle> {
           other.backgroundColor == this.backgroundColor &&
           other.hasInterCycleFuse == this.hasInterCycleFuse &&
           other.interCycleFuseDuration == this.interCycleFuseDuration &&
-          other.interCycleFuseSound == this.interCycleFuseSound);
+          other.interCycleFuseSound == this.interCycleFuseSound &&
+          other.fuseAfterLastLoop == this.fuseAfterLastLoop);
 }
 
 class CyclesCompanion extends UpdateCompanion<Cycle> {
@@ -975,6 +1018,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
   final Value<bool> hasInterCycleFuse;
   final Value<int> interCycleFuseDuration;
   final Value<String> interCycleFuseSound;
+  final Value<bool> fuseAfterLastLoop;
   const CyclesCompanion({
     this.id = const Value.absent(),
     this.cyclockId = const Value.absent(),
@@ -985,6 +1029,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     this.hasInterCycleFuse = const Value.absent(),
     this.interCycleFuseDuration = const Value.absent(),
     this.interCycleFuseSound = const Value.absent(),
+    this.fuseAfterLastLoop = const Value.absent(),
   });
   CyclesCompanion.insert({
     this.id = const Value.absent(),
@@ -996,6 +1041,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     this.hasInterCycleFuse = const Value.absent(),
     this.interCycleFuseDuration = const Value.absent(),
     this.interCycleFuseSound = const Value.absent(),
+    this.fuseAfterLastLoop = const Value.absent(),
   }) : cyclockId = Value(cyclockId),
        orderIndex = Value(orderIndex);
   static Insertable<Cycle> custom({
@@ -1008,6 +1054,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     Expression<bool>? hasInterCycleFuse,
     Expression<int>? interCycleFuseDuration,
     Expression<String>? interCycleFuseSound,
+    Expression<bool>? fuseAfterLastLoop,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1021,6 +1068,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
         'inter_cycle_fuse_duration': interCycleFuseDuration,
       if (interCycleFuseSound != null)
         'inter_cycle_fuse_sound': interCycleFuseSound,
+      if (fuseAfterLastLoop != null) 'fuse_after_last_loop': fuseAfterLastLoop,
     });
   }
 
@@ -1034,6 +1082,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
     Value<bool>? hasInterCycleFuse,
     Value<int>? interCycleFuseDuration,
     Value<String>? interCycleFuseSound,
+    Value<bool>? fuseAfterLastLoop,
   }) {
     return CyclesCompanion(
       id: id ?? this.id,
@@ -1046,6 +1095,7 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
       interCycleFuseDuration:
           interCycleFuseDuration ?? this.interCycleFuseDuration,
       interCycleFuseSound: interCycleFuseSound ?? this.interCycleFuseSound,
+      fuseAfterLastLoop: fuseAfterLastLoop ?? this.fuseAfterLastLoop,
     );
   }
 
@@ -1083,6 +1133,9 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
         interCycleFuseSound.value,
       );
     }
+    if (fuseAfterLastLoop.present) {
+      map['fuse_after_last_loop'] = Variable<bool>(fuseAfterLastLoop.value);
+    }
     return map;
   }
 
@@ -1097,7 +1150,8 @@ class CyclesCompanion extends UpdateCompanion<Cycle> {
           ..write('backgroundColor: $backgroundColor, ')
           ..write('hasInterCycleFuse: $hasInterCycleFuse, ')
           ..write('interCycleFuseDuration: $interCycleFuseDuration, ')
-          ..write('interCycleFuseSound: $interCycleFuseSound')
+          ..write('interCycleFuseSound: $interCycleFuseSound, ')
+          ..write('fuseAfterLastLoop: $fuseAfterLastLoop')
           ..write(')'))
         .toString();
   }
@@ -2182,6 +2236,7 @@ typedef $$CyclesTableCreateCompanionBuilder =
       Value<bool> hasInterCycleFuse,
       Value<int> interCycleFuseDuration,
       Value<String> interCycleFuseSound,
+      Value<bool> fuseAfterLastLoop,
     });
 typedef $$CyclesTableUpdateCompanionBuilder =
     CyclesCompanion Function({
@@ -2194,6 +2249,7 @@ typedef $$CyclesTableUpdateCompanionBuilder =
       Value<bool> hasInterCycleFuse,
       Value<int> interCycleFuseDuration,
       Value<String> interCycleFuseSound,
+      Value<bool> fuseAfterLastLoop,
     });
 
 final class $$CyclesTableReferences
@@ -2282,6 +2338,11 @@ class $$CyclesTableFilterComposer
 
   ColumnFilters<String> get interCycleFuseSound => $composableBuilder(
     column: $table.interCycleFuseSound,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fuseAfterLastLoop => $composableBuilder(
+    column: $table.fuseAfterLastLoop,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2383,6 +2444,11 @@ class $$CyclesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get fuseAfterLastLoop => $composableBuilder(
+    column: $table.fuseAfterLastLoop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CyclocksTableOrderingComposer get cyclockId {
     final $$CyclocksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2449,6 +2515,11 @@ class $$CyclesTableAnnotationComposer
 
   GeneratedColumn<String> get interCycleFuseSound => $composableBuilder(
     column: $table.interCycleFuseSound,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get fuseAfterLastLoop => $composableBuilder(
+    column: $table.fuseAfterLastLoop,
     builder: (column) => column,
   );
 
@@ -2538,6 +2609,7 @@ class $$CyclesTableTableManager
                 Value<bool> hasInterCycleFuse = const Value.absent(),
                 Value<int> interCycleFuseDuration = const Value.absent(),
                 Value<String> interCycleFuseSound = const Value.absent(),
+                Value<bool> fuseAfterLastLoop = const Value.absent(),
               }) => CyclesCompanion(
                 id: id,
                 cyclockId: cyclockId,
@@ -2548,6 +2620,7 @@ class $$CyclesTableTableManager
                 hasInterCycleFuse: hasInterCycleFuse,
                 interCycleFuseDuration: interCycleFuseDuration,
                 interCycleFuseSound: interCycleFuseSound,
+                fuseAfterLastLoop: fuseAfterLastLoop,
               ),
           createCompanionCallback:
               ({
@@ -2560,6 +2633,7 @@ class $$CyclesTableTableManager
                 Value<bool> hasInterCycleFuse = const Value.absent(),
                 Value<int> interCycleFuseDuration = const Value.absent(),
                 Value<String> interCycleFuseSound = const Value.absent(),
+                Value<bool> fuseAfterLastLoop = const Value.absent(),
               }) => CyclesCompanion.insert(
                 id: id,
                 cyclockId: cyclockId,
@@ -2570,6 +2644,7 @@ class $$CyclesTableTableManager
                 hasInterCycleFuse: hasInterCycleFuse,
                 interCycleFuseDuration: interCycleFuseDuration,
                 interCycleFuseSound: interCycleFuseSound,
+                fuseAfterLastLoop: fuseAfterLastLoop,
               ),
           withReferenceMapper: (p0) => p0
               .map(

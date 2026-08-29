@@ -2,6 +2,16 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+class CyclockItemColors {
+  const CyclockItemColors({
+    required this.mainColor,
+    required this.iconBackgroundColor,
+  });
+
+  final Color mainColor;
+  final Color iconBackgroundColor;
+}
+
 const List<String> cyclockCycleColorNames = [
   'red',
   'green',
@@ -107,6 +117,29 @@ Color randomTimerColor(Random random, Color cycleColor, {Color? excluding}) {
     cycleColor,
   ).where((color) => color != excluding).toList();
   return contrasting[random.nextInt(contrasting.length)];
+}
+
+CyclockItemColors cyclockItemColors(Iterable<String> colorNames) {
+  final colorCounts = <String, int>{};
+  for (final colorName in colorNames) {
+    colorCounts[colorName] = (colorCounts[colorName] ?? 0) + 1;
+  }
+
+  final sorted = colorCounts.entries.toList()
+    ..sort((first, second) => second.value.compareTo(first.value));
+  if (sorted.isEmpty) {
+    return const CyclockItemColors(
+      mainColor: Colors.grey,
+      iconBackgroundColor: Colors.blueGrey,
+    );
+  }
+
+  return CyclockItemColors(
+    mainColor: cyclockColorFromName(sorted.first.key),
+    iconBackgroundColor: sorted.length > 1
+        ? cyclockColorFromName(sorted[1].key)
+        : Colors.white.withValues(alpha: 0.5),
+  );
 }
 
 Color cyclockForegroundColor(Color background) {

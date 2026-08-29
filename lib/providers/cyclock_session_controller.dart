@@ -1,4 +1,5 @@
 import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/cyclock_colors.dart';
 import 'package:cyclocks/helpers/timer_engine.dart';
 import 'package:flutter/foundation.dart';
 
@@ -23,6 +24,7 @@ class CyclockSessionController extends ChangeNotifier {
 
   CyclockTimerEngine? _timerEngine;
   Cyclock? _activeCyclock;
+  CyclockItemColors? _activeCyclockColors;
   List<CyclockSessionStage> _stages = const [];
   int _currentStageIndex = 0;
   int _remainingSeconds = 0;
@@ -34,6 +36,7 @@ class CyclockSessionController extends ChangeNotifier {
   bool _isPaused = false;
 
   Cyclock? get activeCyclock => _activeCyclock;
+  CyclockItemColors? get activeCyclockColors => _activeCyclockColors;
   List<CyclockSessionStage> get stages => List.unmodifiable(_stages);
   int get currentStageIndex => _currentStageIndex;
   int get remainingSeconds => _remainingSeconds;
@@ -88,12 +91,15 @@ class CyclockSessionController extends ChangeNotifier {
       );
     }
 
+    final appearanceColorNames = <String>[];
     final cycles = await _database.cyclesDao.getCyclesForCyclock(cyclock.id);
     var syntheticStageId = -2;
     for (final cycle in cycles) {
+      appearanceColorNames.add(cycle.backgroundColor);
       final cycleStages = await _database.timerStagesDao.getStagesForCycle(
         cycle.id,
       );
+      appearanceColorNames.addAll(cycleStages.map((stage) => stage.color));
       for (var repeat = 0; repeat < cycle.repeatCount; repeat++) {
         for (final stage in cycleStages) {
           flattened.add(
@@ -103,10 +109,10 @@ class CyclockSessionController extends ChangeNotifier {
             ),
           );
         }
-        final hasAnotherLoop = repeat < cycle.repeatCount - 1;
+        final isLastLoop = repeat == cycle.repeatCount - 1;
         if (cycle.hasInterCycleFuse &&
             cycle.repeatCount >= 2 &&
-            hasAnotherLoop) {
+            (!isLastLoop || cycle.fuseAfterLastLoop)) {
           flattened.add(
             CyclockSessionStage(
               stage: TimerStage(
@@ -131,6 +137,7 @@ class CyclockSessionController extends ChangeNotifier {
     final engine = _timerEngineFactory();
     _timerEngine = engine;
     _activeCyclock = cyclock;
+    _activeCyclockColors = cyclockItemColors(appearanceColorNames);
     _stages = flattened;
     _currentStageIndex = 0;
     _remainingSeconds = flattened.isEmpty

@@ -1,5 +1,13 @@
 # Changelog
 
+## Scrollable Cyclock editor and matched player appearance — 2026-08-29 02:46
+
+The Cyclock editor now scrolls properties and cycle configuration together,
+uses named sections, highlights the labeled Save action, and starts new
+Cyclocks with a random icon. Per-cycle fuses can optionally play after the
+final loop, and the mini-player now mirrors the same dominant and secondary
+color treatment as its Cyclock library item.
+
 ## Configurable Cyclock cues, icons, and loops — 2026-08-29 02:15
 
 Cyclocks now require a one-shot completion cue, support optional fuses between

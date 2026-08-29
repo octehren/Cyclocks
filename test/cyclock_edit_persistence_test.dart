@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/cyclock_icons.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -7,6 +10,69 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('new Cyclock editor scrolls sections and highlights Save', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    addTearDown(database.close);
+    const seed = 17;
+    final expectedRandom = Random(seed);
+    final expectedIcon =
+        cyclockIconOptions[expectedRandom.nextInt(cyclockIconOptions.length)]
+            .id;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CyclockEditScreen(database: database, random: Random(seed)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cyclock Properties'), findsOneWidget);
+    expect(find.text('Cycles & Timers'), findsOneWidget);
+    expect(find.byType(ReorderableListView), findsOneWidget);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byKey(const Key('cyclockIconDropdown')),
+          )
+          .initialValue,
+      expectedIcon,
+    );
+    final context = tester.element(find.byType(CyclockEditScreen));
+    final expectedActionColor = Theme.of(context).colorScheme.primaryContainer;
+    final saveButton = tester.widget<FilledButton>(
+      find.byKey(const Key('saveCyclockButton')),
+    );
+    final addCycleButton = tester.widget<FloatingActionButton>(
+      find.byType(FloatingActionButton),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('saveCyclockButton')),
+        matching: find.text('Save'),
+      ),
+      findsOneWidget,
+    );
+    expect(saveButton.style?.backgroundColor?.resolve({}), expectedActionColor);
+    expect(addCycleButton.backgroundColor, expectedActionColor);
+
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    expect(scrollable.position.pixels, 0);
+    await tester.drag(find.byType(ReorderableListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(scrollable.position.pixels, greaterThan(0));
+  });
 
   testWidgets('saving an edit persists parent, cycle, and stage changes', (
     tester,
@@ -97,11 +163,13 @@ void main() {
         )
         .onChanged!(2);
     await tester.pump();
-    expect(
-      find.textContaining('never plays before the completion cue'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('except the final loop'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('interCycleFuse-0')));
+    await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('interCycleFuseAfterLast-0')),
+    );
+    await tester.tap(find.byKey(const ValueKey('interCycleFuseAfterLast-0')));
     await tester.pump();
     tester
         .widget<DropdownButtonFormField<int>>(
@@ -135,6 +203,7 @@ void main() {
     expect(cycles.single.name, 'Persisted Cycle');
     expect(cycles.single.repeatCount, 2);
     expect(cycles.single.hasInterCycleFuse, isTrue);
+    expect(cycles.single.fuseAfterLastLoop, isTrue);
     expect(stages.single.name, 'Persisted Stage');
     expect(stages.single.durationSeconds, 75);
   });

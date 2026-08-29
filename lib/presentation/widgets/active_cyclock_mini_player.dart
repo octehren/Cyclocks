@@ -23,10 +23,15 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final artworkBackground = cyclockColorFromName(
-      session.currentCycleColor ?? 'blue',
+    final artworkColors =
+        session.activeCyclockColors ??
+        const CyclockItemColors(
+          mainColor: Colors.grey,
+          iconBackgroundColor: Colors.blueGrey,
+        );
+    final artworkForeground = cyclockForegroundColor(
+      artworkColors.iconBackgroundColor,
     );
-    final artworkForeground = cyclockForegroundColor(artworkBackground);
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Material(
@@ -46,14 +51,23 @@ class ActiveCyclockMiniPlayer extends StatelessWidget {
                   key: const Key('activeCyclockArtworkBackground'),
                   width: 76,
                   height: 76,
-                  color: artworkBackground,
+                  color: artworkColors.mainColor,
                   padding: const EdgeInsets.all(10),
-                  child: CyclockIconGlyph(
-                    key: const Key('activeCyclockIcon'),
-                    iconId: cyclock.icon,
-                    color: artworkForeground,
-                    size: 52,
-                    semanticLabel: '${cyclock.name} icon',
+                  child: DecoratedBox(
+                    key: const Key('activeCyclockIconBackground'),
+                    decoration: BoxDecoration(
+                      color: artworkColors.iconBackgroundColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: CyclockIconGlyph(
+                        key: const Key('activeCyclockIcon'),
+                        iconId: cyclock.icon,
+                        color: artworkForeground,
+                        size: 32,
+                        semanticLabel: '${cyclock.name} icon',
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

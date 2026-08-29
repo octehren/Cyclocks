@@ -18,8 +18,7 @@ class CyclocksIndexScreen extends StatefulWidget {
 
 class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
   List<Cyclock> _cyclocks = [];
-  Map<int, List<Color>> _cyclockColors =
-      {}; // Maps Cyclock ID to [MainColor, SecondaryColor]
+  Map<int, CyclockItemColors> _cyclockColors = {};
 
   @override
   void initState() {
@@ -31,49 +30,26 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
     final cyclocks = await widget.database.cyclocksDao.getAllCyclocks();
 
     // Calculate color stats for each cyclock
-    final Map<int, List<Color>> colorStats = {};
+    final Map<int, CyclockItemColors> colorStats = {};
 
     for (var cyclock in cyclocks) {
       final cycles = await widget.database.cyclesDao.getCyclesForCyclock(
         cyclock.id,
       );
-      final Map<String, int> colorCounts = {};
+      final colorNames = <String>[];
 
       for (var cycle in cycles) {
-        // Count cycle background color
-        colorCounts[cycle.backgroundColor] =
-            (colorCounts[cycle.backgroundColor] ?? 0) + 1;
+        colorNames.add(cycle.backgroundColor);
 
         // Count stage colors
         final stages = await widget.database.timerStagesDao.getStagesForCycle(
           cycle.id,
         );
         for (var stage in stages) {
-          colorCounts[stage.color] = (colorCounts[stage.color] ?? 0) + 1;
+          colorNames.add(stage.color);
         }
       }
-
-      // Sort colors by frequency
-      var sortedEntries = colorCounts.entries.toList()
-        ..sort((a, b) => b.value.compareTo(a.value)); // Descending order
-
-      Color mainColor;
-      Color secondaryColor;
-
-      if (sortedEntries.isEmpty) {
-        mainColor = Colors.grey;
-        secondaryColor = Colors.blueGrey;
-      } else {
-        mainColor = _parseColor(sortedEntries[0].key);
-        if (sortedEntries.length > 1) {
-          secondaryColor = _parseColor(sortedEntries[1].key);
-        } else {
-          // If only one color is used, derive a lighter/darker shade or use white
-          secondaryColor = Colors.white.withValues(alpha: 0.5);
-        }
-      }
-
-      colorStats[cyclock.id] = [mainColor, secondaryColor];
+      colorStats[cyclock.id] = cyclockItemColors(colorNames);
     }
 
     if (mounted) {
@@ -82,16 +58,6 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
         _cyclockColors = colorStats;
       });
     }
-  }
-
-  Color _parseColor(String colorString) {
-    return cyclockColorFromName(colorString);
-  }
-
-  Color _getContrastingColor(Color background) {
-    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
   }
 
   // Helper to confirm and execute deletion
@@ -188,11 +154,16 @@ class _CyclocksIndexScreenState extends State<CyclocksIndexScreen> {
 
   Widget _buildCyclockCard(Cyclock cyclock) {
     // Get calculated colors or fallback
-    final colors = _cyclockColors[cyclock.id] ?? [Colors.grey, Colors.blueGrey];
-    final cardColor = colors[0];
-    final iconBgColor = colors[1];
-    final textColor = _getContrastingColor(cardColor);
-    final iconGlyphColor = _getContrastingColor(iconBgColor);
+    final colors =
+        _cyclockColors[cyclock.id] ??
+        const CyclockItemColors(
+          mainColor: Colors.grey,
+          iconBackgroundColor: Colors.blueGrey,
+        );
+    final cardColor = colors.mainColor;
+    final iconBgColor = colors.iconBackgroundColor;
+    final textColor = cyclockForegroundColor(cardColor);
+    final iconGlyphColor = cyclockForegroundColor(iconBgColor);
 
     return Card(
       elevation: 4,

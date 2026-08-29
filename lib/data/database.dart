@@ -48,6 +48,8 @@ class Cycles extends Table {
       integer().withDefault(const Constant(10))();
   TextColumn get interCycleFuseSound =>
       text().withDefault(const Constant('fuses/fuseburn.wav'))();
+  BoolColumn get fuseAfterLastLoop =>
+      boolean().withDefault(const Constant(false))();
 }
 
 @DataClassName('TimerStage')
@@ -167,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -184,6 +186,9 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(cycles, cycles.hasInterCycleFuse);
         await migrator.addColumn(cycles, cycles.interCycleFuseDuration);
         await migrator.addColumn(cycles, cycles.interCycleFuseSound);
+      }
+      if (from < 4) {
+        await migrator.addColumn(cycles, cycles.fuseAfterLastLoop);
       }
     },
     beforeOpen: (_) async {
