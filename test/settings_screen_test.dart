@@ -1,11 +1,14 @@
 import 'package:cyclocks/data/database.dart';
 import 'package:cyclocks/helpers/android_permission_gateway.dart';
+import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
+import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/helpers/desktop_notification_permission_gateway.dart';
 import 'package:cyclocks/presentation/screens/settings_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
 import 'package:cyclocks/providers/desktop_notification_permission_controller.dart';
 import 'package:cyclocks/providers/desktop_notification_settings_controller.dart';
 import 'package:cyclocks/providers/settings_provider.dart';
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +164,98 @@ void main() {
 
     expect(find.text('Permissions'), findsNothing);
     expect(find.text('App Settings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('exportCyclocksData')),
+      250,
+    );
+    expect(find.byKey(const Key('exportCyclocksData')), findsOneWidget);
+    expect(find.byKey(const Key('importCyclocksData')), findsOneWidget);
+    expect(find.text(cyclocksBackupDisclaimer), findsOneWidget);
+  });
+
+  testWidgets('General settings export and import Cyclock backup files', (
+    tester,
+  ) async {
+    final database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    final source = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(),
+    );
+    final localId = await database.cyclocksDao.insertCyclock(
+      const CyclocksCompanion(
+        name: Value('C0'),
+        lastEditedAt: Value(100),
+        colorPalette: Value('blue'),
+        icon: Value('timer'),
+      ),
+    );
+    await source.cyclocksDao.insertCyclock(
+      const CyclocksCompanion(
+        name: Value('C0'),
+        lastEditedAt: Value(200),
+        colorPalette: Value('green'),
+        icon: Value('study'),
+      ),
+    );
+    final importFile = await CyclocksBackupService(source).createBackup();
+    final files = _FakeCyclocksBackupFileGateway(importBytes: importFile.bytes);
+    final permissions = AndroidPermissionController(
+      database: database,
+      gateway: FakeAndroidPermissionGateway(supported: false),
+    );
+    final desktopPermissions = DesktopNotificationPermissionController(
+      gateway: FakeDesktopNotificationPermissionGateway(supported: false),
+    );
+    final notificationSettings = await _createNotificationSettings();
+    addTearDown(() async {
+      permissions.dispose();
+      desktopPermissions.dispose();
+      notificationSettings.dispose();
+      await database.close();
+      await source.close();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider.value(value: permissions),
+          ChangeNotifierProvider.value(value: desktopPermissions),
+          ChangeNotifierProvider.value(value: notificationSettings),
+        ],
+        child: MaterialApp(
+          home: SettingsScreen(database: database, backupFileGateway: files),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final exportButton = find.byKey(const Key('exportCyclocksData'));
+    await tester.scrollUntilVisible(exportButton, 250);
+    await tester.tap(exportButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      files.savedFilename,
+      matches(RegExp(r'^backup_\d{8}T\d{9}Z\.cyclocks$')),
+    );
+    expect(files.savedBytes, isNotEmpty);
+    expect(find.textContaining('Exported 1 Cyclocks'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    final importButton = find.byKey(const Key('importCyclocksData'));
+    await tester.ensureVisible(importButton);
+    await tester.tap(importButton);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1 replaced'), findsOneWidget);
+    final imported = (await database.cyclocksDao.getAllCyclocks()).single;
+    expect(imported.id, localId);
+    expect(imported.lastEditedAt, 200);
+    expect(imported.colorPalette, 'green');
+    expect(imported.icon, 'study');
   });
 
   testWidgets(
@@ -334,4 +429,25 @@ Future<DesktopNotificationSettingsController> _createNotificationSettings({
   );
   await controller.initialize();
   return controller;
+}
+
+class _FakeCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
+  _FakeCyclocksBackupFileGateway({required this.importBytes});
+
+  final Uint8List importBytes;
+  String? savedFilename;
+  Uint8List? savedBytes;
+
+  @override
+  Future<Uint8List?> pickBackup() async => importBytes;
+
+  @override
+  Future<bool> saveBackup({
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    savedFilename = filename;
+    savedBytes = bytes;
+    return true;
+  }
 }

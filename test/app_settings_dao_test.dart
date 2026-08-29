@@ -63,6 +63,16 @@ void main() {
               background_color TEXT NOT NULL DEFAULT 'blue'
             )
           ''');
+          rawDatabase.execute('''
+            INSERT INTO cyclocks (
+              name,
+              color_palette,
+              repeat_indefinitely,
+              has_fuse,
+              fuse_duration,
+              fuse_sound
+            ) VALUES ('Existing', 'blue', 0, 0, 10, 'fuseburn.wav')
+          ''');
           rawDatabase.userVersion = 1;
         },
       ),
@@ -77,6 +87,10 @@ void main() {
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 4);
+    expect(version.read<int>('user_version'), 5);
+    final migratedCyclock =
+        (await database.cyclocksDao.getAllCyclocks()).single;
+    expect(migratedCyclock.name, 'Existing');
+    expect(migratedCyclock.lastEditedAt, greaterThan(0));
   });
 }

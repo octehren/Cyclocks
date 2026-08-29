@@ -1,5 +1,12 @@
 # Changelog
 
+## Portable Cyclock backups — 2026-08-29 12:30
+
+Settings can now export all Cyclock definitions to timestamped `.cyclocks`
+backup files and import them through the platform file picker. Imports identify
+Cyclocks by name and atomically keep the most recently edited version when a
+backup and the current device contain the same name.
+
 ## Scrollable Cyclock editor and matched player appearance — 2026-08-29 02:46
 
 The Cyclock editor now scrolls properties and cycle configuration together,

@@ -18,6 +18,7 @@ const String androidOverlayPermissionRequestAcceptedSetting =
 class Cyclocks extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
+  IntColumn get lastEditedAt => integer().withDefault(const Constant(0))();
   TextColumn get colorPalette => text()();
   TextColumn get icon => text().withDefault(const Constant('timer'))();
   TextColumn get completionCue =>
@@ -85,6 +86,8 @@ class CyclocksDao extends DatabaseAccessor<AppDatabase>
   Future<int> insertCyclock(CyclocksCompanion cyclock) =>
       into(cyclocks).insert(cyclock);
   Future<List<Cyclock>> getAllCyclocks() => select(cyclocks).get();
+  Future<List<Cyclock>> getCyclocksByName(String name) =>
+      (select(cyclocks)..where((row) => row.name.equals(name))).get();
   Future updateCyclock(Cyclock cyclock) => update(cyclocks).replace(cyclock);
   Future deleteCyclock(Cyclock cyclock) => delete(cyclocks).delete(cyclock);
 }
@@ -169,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -189,6 +192,14 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 4) {
         await migrator.addColumn(cycles, cycles.fuseAfterLastLoop);
+      }
+      if (from < 5) {
+        await migrator.addColumn(cyclocks, cyclocks.lastEditedAt);
+        await update(cyclocks).write(
+          CyclocksCompanion(
+            lastEditedAt: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
+          ),
+        );
       }
     },
     beforeOpen: (_) async {

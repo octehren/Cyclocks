@@ -46,6 +46,18 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _lastEditedAtMeta = const VerificationMeta(
+    'lastEditedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastEditedAt = GeneratedColumn<int>(
+    'last_edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _colorPaletteMeta = const VerificationMeta(
     'colorPalette',
   );
@@ -122,6 +134,7 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
   List<GeneratedColumn> get $columns => [
     id,
     name,
+    lastEditedAt,
     colorPalette,
     icon,
     completionCue,
@@ -151,6 +164,15 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('last_edited_at')) {
+      context.handle(
+        _lastEditedAtMeta,
+        lastEditedAt.isAcceptableOrUnknown(
+          data['last_edited_at']!,
+          _lastEditedAtMeta,
+        ),
+      );
     }
     if (data.containsKey('color_palette')) {
       context.handle(
@@ -216,6 +238,10 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      lastEditedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_edited_at'],
+      )!,
       colorPalette: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}color_palette'],
@@ -252,6 +278,7 @@ class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
 class Cyclock extends DataClass implements Insertable<Cyclock> {
   final int id;
   final String name;
+  final int lastEditedAt;
   final String colorPalette;
   final String icon;
   final String completionCue;
@@ -261,6 +288,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
   const Cyclock({
     required this.id,
     required this.name,
+    required this.lastEditedAt,
     required this.colorPalette,
     required this.icon,
     required this.completionCue,
@@ -273,6 +301,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
+    map['last_edited_at'] = Variable<int>(lastEditedAt);
     map['color_palette'] = Variable<String>(colorPalette);
     map['icon'] = Variable<String>(icon);
     map['completion_cue'] = Variable<String>(completionCue);
@@ -286,6 +315,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     return CyclocksCompanion(
       id: Value(id),
       name: Value(name),
+      lastEditedAt: Value(lastEditedAt),
       colorPalette: Value(colorPalette),
       icon: Value(icon),
       completionCue: Value(completionCue),
@@ -303,6 +333,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     return Cyclock(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      lastEditedAt: serializer.fromJson<int>(json['lastEditedAt']),
       colorPalette: serializer.fromJson<String>(json['colorPalette']),
       icon: serializer.fromJson<String>(json['icon']),
       completionCue: serializer.fromJson<String>(json['completionCue']),
@@ -317,6 +348,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
+      'lastEditedAt': serializer.toJson<int>(lastEditedAt),
       'colorPalette': serializer.toJson<String>(colorPalette),
       'icon': serializer.toJson<String>(icon),
       'completionCue': serializer.toJson<String>(completionCue),
@@ -329,6 +361,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
   Cyclock copyWith({
     int? id,
     String? name,
+    int? lastEditedAt,
     String? colorPalette,
     String? icon,
     String? completionCue,
@@ -338,6 +371,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
   }) => Cyclock(
     id: id ?? this.id,
     name: name ?? this.name,
+    lastEditedAt: lastEditedAt ?? this.lastEditedAt,
     colorPalette: colorPalette ?? this.colorPalette,
     icon: icon ?? this.icon,
     completionCue: completionCue ?? this.completionCue,
@@ -349,6 +383,9 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     return Cyclock(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      lastEditedAt: data.lastEditedAt.present
+          ? data.lastEditedAt.value
+          : this.lastEditedAt,
       colorPalette: data.colorPalette.present
           ? data.colorPalette.value
           : this.colorPalette,
@@ -369,6 +406,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
     return (StringBuffer('Cyclock(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('lastEditedAt: $lastEditedAt, ')
           ..write('colorPalette: $colorPalette, ')
           ..write('icon: $icon, ')
           ..write('completionCue: $completionCue, ')
@@ -383,6 +421,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
   int get hashCode => Object.hash(
     id,
     name,
+    lastEditedAt,
     colorPalette,
     icon,
     completionCue,
@@ -396,6 +435,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
       (other is Cyclock &&
           other.id == this.id &&
           other.name == this.name &&
+          other.lastEditedAt == this.lastEditedAt &&
           other.colorPalette == this.colorPalette &&
           other.icon == this.icon &&
           other.completionCue == this.completionCue &&
@@ -407,6 +447,7 @@ class Cyclock extends DataClass implements Insertable<Cyclock> {
 class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   final Value<int> id;
   final Value<String> name;
+  final Value<int> lastEditedAt;
   final Value<String> colorPalette;
   final Value<String> icon;
   final Value<String> completionCue;
@@ -416,6 +457,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   const CyclocksCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.lastEditedAt = const Value.absent(),
     this.colorPalette = const Value.absent(),
     this.icon = const Value.absent(),
     this.completionCue = const Value.absent(),
@@ -426,6 +468,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   CyclocksCompanion.insert({
     this.id = const Value.absent(),
     required String name,
+    this.lastEditedAt = const Value.absent(),
     required String colorPalette,
     this.icon = const Value.absent(),
     this.completionCue = const Value.absent(),
@@ -437,6 +480,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   static Insertable<Cyclock> custom({
     Expression<int>? id,
     Expression<String>? name,
+    Expression<int>? lastEditedAt,
     Expression<String>? colorPalette,
     Expression<String>? icon,
     Expression<String>? completionCue,
@@ -447,6 +491,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (lastEditedAt != null) 'last_edited_at': lastEditedAt,
       if (colorPalette != null) 'color_palette': colorPalette,
       if (icon != null) 'icon': icon,
       if (completionCue != null) 'completion_cue': completionCue,
@@ -459,6 +504,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
   CyclocksCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
+    Value<int>? lastEditedAt,
     Value<String>? colorPalette,
     Value<String>? icon,
     Value<String>? completionCue,
@@ -469,6 +515,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     return CyclocksCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
+      lastEditedAt: lastEditedAt ?? this.lastEditedAt,
       colorPalette: colorPalette ?? this.colorPalette,
       icon: icon ?? this.icon,
       completionCue: completionCue ?? this.completionCue,
@@ -486,6 +533,9 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (lastEditedAt.present) {
+      map['last_edited_at'] = Variable<int>(lastEditedAt.value);
     }
     if (colorPalette.present) {
       map['color_palette'] = Variable<String>(colorPalette.value);
@@ -513,6 +563,7 @@ class CyclocksCompanion extends UpdateCompanion<Cyclock> {
     return (StringBuffer('CyclocksCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('lastEditedAt: $lastEditedAt, ')
           ..write('colorPalette: $colorPalette, ')
           ..write('icon: $icon, ')
           ..write('completionCue: $completionCue, ')
@@ -1878,6 +1929,7 @@ typedef $$CyclocksTableCreateCompanionBuilder =
     CyclocksCompanion Function({
       Value<int> id,
       required String name,
+      Value<int> lastEditedAt,
       required String colorPalette,
       Value<String> icon,
       Value<String> completionCue,
@@ -1889,6 +1941,7 @@ typedef $$CyclocksTableUpdateCompanionBuilder =
     CyclocksCompanion Function({
       Value<int> id,
       Value<String> name,
+      Value<int> lastEditedAt,
       Value<String> colorPalette,
       Value<String> icon,
       Value<String> completionCue,
@@ -1937,6 +1990,11 @@ class $$CyclocksTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastEditedAt => $composableBuilder(
+    column: $table.lastEditedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2015,6 +2073,11 @@ class $$CyclocksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lastEditedAt => $composableBuilder(
+    column: $table.lastEditedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get colorPalette => $composableBuilder(
     column: $table.colorPalette,
     builder: (column) => ColumnOrderings(column),
@@ -2060,6 +2123,11 @@ class $$CyclocksTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get lastEditedAt => $composableBuilder(
+    column: $table.lastEditedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get colorPalette => $composableBuilder(
     column: $table.colorPalette,
@@ -2141,6 +2209,7 @@ class $$CyclocksTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<int> lastEditedAt = const Value.absent(),
                 Value<String> colorPalette = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<String> completionCue = const Value.absent(),
@@ -2150,6 +2219,7 @@ class $$CyclocksTableTableManager
               }) => CyclocksCompanion(
                 id: id,
                 name: name,
+                lastEditedAt: lastEditedAt,
                 colorPalette: colorPalette,
                 icon: icon,
                 completionCue: completionCue,
@@ -2161,6 +2231,7 @@ class $$CyclocksTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String name,
+                Value<int> lastEditedAt = const Value.absent(),
                 required String colorPalette,
                 Value<String> icon = const Value.absent(),
                 Value<String> completionCue = const Value.absent(),
@@ -2170,6 +2241,7 @@ class $$CyclocksTableTableManager
               }) => CyclocksCompanion.insert(
                 id: id,
                 name: name,
+                lastEditedAt: lastEditedAt,
                 colorPalette: colorPalette,
                 icon: icon,
                 completionCue: completionCue,

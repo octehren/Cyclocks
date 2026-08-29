@@ -5,12 +5,14 @@ class DatabaseHelper {
   static Future<void> initializeDefaultCyclocks(AppDatabase db) async {
     final existing = await db.cyclocksDao.getAllCyclocks();
     if (existing.isNotEmpty) return;
+    final createdAt = DateTime.now().toUtc().millisecondsSinceEpoch;
 
     // --- 1. Pomodoro ---
     // 60s Fuse -> [Work, Short] x3 -> [Work, Long] x1
     final pomodoroId = await db.cyclocksDao.insertCyclock(
       CyclocksCompanion(
         name: const Value('Pomodoro'),
+        lastEditedAt: Value(createdAt),
         colorPalette: const Value('red,green'),
         icon: const Value('tomato'),
         completionCue: const Value('completion_cues/longbell.wav'),
@@ -44,6 +46,7 @@ class DatabaseHelper {
     final squatsId = await db.cyclocksDao.insertCyclock(
       CyclocksCompanion(
         name: const Value('Squats'),
+        lastEditedAt: Value(createdAt),
         colorPalette: const Value('darkblue,grey'),
         icon: const Value('strength'),
         completionCue: const Value('completion_cues/longbell.wav'),

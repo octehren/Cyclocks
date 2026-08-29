@@ -88,7 +88,11 @@ void main() {
     addTearDown(database.close);
 
     final cyclockId = await database.cyclocksDao.insertCyclock(
-      CyclocksCompanion.insert(name: 'Original Cyclock', colorPalette: 'blue'),
+      CyclocksCompanion.insert(
+        name: 'Original Cyclock',
+        colorPalette: 'blue',
+        lastEditedAt: const Value(100),
+      ),
     );
     final cycleId = await database.cyclesDao.insertCycle(
       CyclesCompanion.insert(
@@ -195,6 +199,7 @@ void main() {
 
     expect(edited.id, original.id);
     expect(edited.name, 'Persisted Cyclock');
+    expect(edited.lastEditedAt, greaterThan(original.lastEditedAt));
     expect(edited.icon, 'cardio');
     expect(
       edited.completionCue,

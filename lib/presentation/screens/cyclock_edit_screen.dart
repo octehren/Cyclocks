@@ -340,6 +340,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
 
     final companion = CyclocksCompanion(
       name: Value(_nameController.text),
+      lastEditedAt: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
       colorPalette: Value(palette),
       icon: Value(_icon),
       completionCue: Value(_completionCue),
@@ -356,6 +357,7 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
         await widget.database.cyclocksDao.updateCyclock(
           widget.cyclock!.copyWith(
             name: _nameController.text,
+            lastEditedAt: DateTime.now().toUtc().millisecondsSinceEpoch,
             colorPalette: palette,
             icon: _icon,
             completionCue: _completionCue,

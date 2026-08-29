@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cyclocks/data/database.dart';
+import 'package:cyclocks/helpers/cyclocks_backup_file_gateway.dart';
+import 'package:cyclocks/helpers/cyclocks_backup_service.dart';
 import 'package:cyclocks/presentation/screens/cyclock_edit_screen.dart';
 import 'package:cyclocks/presentation/screens/instructions_screen.dart';
 import 'package:cyclocks/providers/android_permission_controller.dart';
@@ -11,9 +13,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.database});
+  const SettingsScreen({
+    super.key,
+    required this.database,
+    this.backupFileGateway,
+  });
 
   final AppDatabase database;
+  final CyclocksBackupFileGateway? backupFileGateway;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,11 @@ class SettingsScreen extends StatelessWidget {
     if (!androidPermissions.isSupported && !desktopPermissions.isSupported) {
       return Scaffold(
         appBar: AppBar(title: const Text('Settings')),
-        body: _GeneralSettings(database: database, settings: settings),
+        body: _GeneralSettings(
+          database: database,
+          settings: settings,
+          backupFileGateway: backupFileGateway,
+        ),
       );
     }
 
@@ -54,7 +65,11 @@ class SettingsScreen extends StatelessWidget {
         body: TabBarView(
           physics: const NeverScrollableScrollPhysics(),
           children: [
-            _GeneralSettings(database: database, settings: settings),
+            _GeneralSettings(
+              database: database,
+              settings: settings,
+              backupFileGateway: backupFileGateway,
+            ),
             if (androidPermissions.isSupported)
               const _AndroidPermissionsTab()
             else
@@ -68,11 +83,33 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class _GeneralSettings extends StatelessWidget {
-  const _GeneralSettings({required this.database, required this.settings});
+class _GeneralSettings extends StatefulWidget {
+  const _GeneralSettings({
+    required this.database,
+    required this.settings,
+    required this.backupFileGateway,
+  });
 
   final AppDatabase database;
   final SettingsProvider settings;
+  final CyclocksBackupFileGateway? backupFileGateway;
+
+  @override
+  State<_GeneralSettings> createState() => _GeneralSettingsState();
+}
+
+class _GeneralSettingsState extends State<_GeneralSettings> {
+  late final CyclocksBackupService _backupService;
+  late final CyclocksBackupFileGateway _backupFiles;
+  bool _isManagingData = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _backupService = CyclocksBackupService(widget.database);
+    _backupFiles =
+        widget.backupFileGateway ?? FilePickerCyclocksBackupFileGateway();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +156,8 @@ class _GeneralSettings extends StatelessWidget {
         Card(
           child: SwitchListTile(
             title: const Text('Dark Mode'),
-            value: settings.isDarkMode,
-            onChanged: settings.toggleDarkMode,
+            value: widget.settings.isDarkMode,
+            onChanged: widget.settings.toggleDarkMode,
             secondary: const Icon(Icons.dark_mode),
           ),
         ),
@@ -139,8 +176,103 @@ class _GeneralSettings extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                key: const Key('exportCyclocksData'),
+                leading: const Icon(Icons.file_upload_outlined),
+                title: const Text('Export Cyclock data'),
+                subtitle: const Text(
+                  'Save all Cyclocks to a timestamped .cyclocks backup file.',
+                ),
+                trailing: _isManagingData
+                    ? null
+                    : const Icon(Icons.arrow_forward_ios),
+                onTap: _isManagingData
+                    ? null
+                    : () => unawaited(_exportCyclocks()),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('importCyclocksData'),
+                leading: const Icon(Icons.file_download_outlined),
+                title: const Text('Import Cyclock data'),
+                subtitle: const Text(
+                  'Merge a .cyclocks backup with the data on this device.',
+                ),
+                trailing: _isManagingData
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.arrow_forward_ios),
+                onTap: _isManagingData
+                    ? null
+                    : () => unawaited(_importCyclocks()),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Text(cyclocksBackupDisclaimer),
+              ),
+            ],
+          ),
+        ),
       ],
     );
+  }
+
+  AppDatabase get database => widget.database;
+
+  Future<void> _exportCyclocks() async {
+    setState(() => _isManagingData = true);
+    try {
+      final backup = await _backupService.createBackup();
+      final saved = await _backupFiles.saveBackup(
+        filename: backup.filename,
+        bytes: backup.bytes,
+      );
+      if (!mounted || !saved) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Exported ${backup.cyclockCount} Cyclocks to ${backup.filename}.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not export Cyclock data: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isManagingData = false);
+    }
+  }
+
+  Future<void> _importCyclocks() async {
+    setState(() => _isManagingData = true);
+    try {
+      final bytes = await _backupFiles.pickBackup();
+      if (bytes == null) return;
+      final result = await _backupService.importBackup(bytes);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Import complete: ${result.added} added, '
+            '${result.replaced} replaced, and ${result.kept} kept.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not import Cyclock data: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isManagingData = false);
+    }
   }
 
   void _showLanguageDialog(BuildContext context) {
@@ -155,7 +287,7 @@ class _GeneralSettings extends StatelessWidget {
               title: const Text('English'),
               leading: const Icon(Icons.check),
               onTap: () {
-                settings.setLanguage('en');
+                widget.settings.setLanguage('en');
                 Navigator.pop(context);
               },
             ),
@@ -163,7 +295,7 @@ class _GeneralSettings extends StatelessWidget {
               title: const Text('Spanish'),
               leading: const Icon(Icons.language),
               onTap: () {
-                settings.setLanguage('es');
+                widget.settings.setLanguage('es');
                 Navigator.pop(context);
               },
             ),
