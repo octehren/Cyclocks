@@ -6,6 +6,14 @@ Cyclocks is now distributed under the MIT License. The README credits every
 bundled Freesound source, records its download date and license, and notes that
 the app may use renamed, converted, trimmed, or loudness-normalized versions.
 
+## Reproducible Flatpak packaging — 2026-08-31 17:08
+
+Cyclocks now includes a Flathub-oriented Flatpak manifest, desktop entry,
+AppStream metadata, and a Linux application screenshot. The source build pins
+Flutter and every pub dependency for offline x86-64 and ARM64 builds, while its
+Linux sandbox exposes only graphics, audio, notifications, screen inhibition,
+and private persistent app storage.
+
 ## Device-aware language and appearance — 2026-08-29 17:59
 
 Cyclocks now localizes its complete interface in English, Spanish, Portuguese,

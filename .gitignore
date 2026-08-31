@@ -33,6 +33,8 @@ digest.txt
 .pub/
 /build/
 /coverage/
+.flatpak-builder/
+/flatpak-build/
 web/drift_worker.dart.js.deps
 
 # Symbolication related

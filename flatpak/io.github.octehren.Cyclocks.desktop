@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cyclocks
+Comment=Create and run structured interval timers
+Exec=cyclocks
+Icon=io.github.octehren.Cyclocks
+Terminal=false
+Categories=Utility;
+Keywords=timer;interval;pomodoro;routine;workout;
+StartupNotify=true

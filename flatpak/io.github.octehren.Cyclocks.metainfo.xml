@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Sassy Software -->
+<component type="desktop-application">
+  <id>io.github.octehren.Cyclocks</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Cyclocks</name>
+  <summary>Build flexible timers from reusable cycles and stages</summary>
+  <developer id="io.github.octehren">
+    <name>Sassy Software</name>
+  </developer>
+  <description>
+    <p>
+      Cyclocks is an interval timer for routines that need more structure than
+      a single countdown. Combine timed stages into reusable cycles for study,
+      exercise, cooking, breathing practice, and other repeating activities.
+    </p>
+    <p>
+      Choose visual modes and audio cues, keep routines locally, and exchange
+      individual Cyclocks with another device using animated QR codes or
+      portable backup files.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.octehren.Cyclocks.desktop</launchable>
+  <provides>
+    <binary>cyclocks</binary>
+  </provides>
+  <url type="homepage">https://github.com/octehren/Cyclocks</url>
+  <url type="bugtracker">https://github.com/octehren/Cyclocks/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/octehren/Cyclocks/master/screenshots/cyclocks-library.png</image>
+      <caption>Choose and start a structured timer from the Cyclocks library</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <releases>
+    <release version="1.0.0" date="2026-08-31">
+      <description>
+        <p>
+          Initial release with multi-cycle timers, configurable audio cues,
+          local backups, QR sharing, and desktop step notifications.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

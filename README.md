@@ -57,6 +57,44 @@ binary. It requests `sudo` access for the system paths.
 ./install_linux.sh
 ```
 
+### Flatpak and Flathub
+
+The generated `flatpak/io.github.octehren.Cyclocks.yml` manifest builds
+Cyclocks from source without network access and supports both x86-64 and ARM64.
+It uses the file chooser portal for backup files and grants only the desktop,
+audio, notification, and screen-inhibit access required by the Linux app.
+
+Build and install it from the repository root with Flatpak Builder:
+
+```bash
+flatpak run org.flatpak.Builder \
+  --force-clean \
+  --sandbox \
+  --user \
+  --install \
+  --install-deps-from=flathub \
+  flatpak-build \
+  flatpak/io.github.octehren.Cyclocks.yml
+```
+
+The manifest, desktop metadata, patches, and offline dependency inputs are
+kept together under `flatpak/`. Root-level compatibility links retain the
+established manifest and metadata paths without duplicating those files. They
+were generated with
+[flatpak-flutter](https://github.com/TheAppgineer/flatpak-flutter). For a new
+release, pin the release commit and Flutter version in
+`flatpak/flatpak-flutter.yml`, then regenerate from the Flatpak directory:
+
+```bash
+cd flatpak
+python3 /path/to/flatpak-flutter.py flatpak-flutter.yml
+```
+
+Before submitting to Flathub, create a tagged stable release, confirm the
+`octehren` GitHub account can verify the app ID, confirm distribution rights for
+the bundled font, and review the sound attributions, hosted Linux screenshot,
+and release notes in the AppStream metadata.
+
 ## SUMMARY OF CHANGES
 
 - 04-Cyclock-Settings-Implementation
