@@ -1,12 +1,17 @@
-# Cyclocks
+<h1>
+  <img src="assets/icon/cyclocks_symbol.svg" alt="Cyclocks logo" width="48" valign="middle">
+  Cyclocks
+</h1>
 
-A new Flutter project.
+Cyclocks is a cross-platform interval timer for creating and running structured, multi-step routines.
 
-Reset DB:
+It was made as an answer to thousand-year problems such as "I would like to have easy access to different variations of the Pomodoro method I can customize?" and "I want sound cues for my stretching routine that has slight time variations per step and also supports a small time buffer so I can switch positions for each step".
 
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
+Instead of working with a single countdown, Cyclocks lets you organize timers into reusable cycles. Each cycle can contain multiple timed stages, making it useful for workouts, study routines, breathing exercises, cooking, productivity sessions, and other repeating activities.
+
+Features include visual countdowns, audio cues, multiple display modes, local routine storage, and QR-based sharing and importing.
+
+Built with Flutter, Cyclocks is designed to provide a flexible way to create timer sequences that match the way you actually work, train, or practice.
 
 ## PLUGINS (In Systems)
 
