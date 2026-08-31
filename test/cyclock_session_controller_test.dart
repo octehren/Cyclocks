@@ -52,11 +52,13 @@ void main() {
     final pomodoro = (await database.cyclocksDao.getAllCyclocks()).first;
 
     await session.prepareCyclock(pomodoro);
-    expect(session.stages, hasLength(9));
+    expect(session.stages, hasLength(10));
     expect(session.stages.first.stage.name, 'Fuse');
+    expect(session.stages.last.stage.name, 'End');
+    expect(session.stages.last.stage.durationSeconds, 0);
+    expect(session.stages.last.stage.sound, 'completion_cues/longbell.wav');
     expect(session.currentCycleColor, 'black');
-    expect(engine.initializedStages, hasLength(9));
-    expect(engine.completionCue, 'completion_cues/longbell.wav');
+    expect(engine.initializedStages, hasLength(10));
 
     session.start();
     expect(session.hasActiveCyclock, isTrue);
@@ -119,11 +121,12 @@ void main() {
     await session.prepareCyclock(edited);
 
     expect(session.activeCyclock?.name, 'Edited Pomodoro');
-    expect(session.stages, hasLength(1));
-    expect(session.stages.single.stage.name, 'Edited Stage');
-    expect(session.stages.single.stage.durationSeconds, 42);
-    expect(session.stages.single.cycleColor, 'purple');
-    expect(engine.initializedStages.single.name, 'Edited Stage');
+    expect(session.stages, hasLength(2));
+    expect(session.stages.first.stage.name, 'Edited Stage');
+    expect(session.stages.first.stage.durationSeconds, 42);
+    expect(session.stages.first.cycleColor, 'purple');
+    expect(session.stages.last.stage.name, 'End');
+    expect(engine.initializedStages.first.name, 'Edited Stage');
   });
 
   testWidgets('mini-player exposes previous, play-pause, and next controls', (
@@ -203,7 +206,7 @@ void main() {
     expect(opened, isTrue);
   });
 
-  testWidgets('completion keeps the running screen on its final timed step', (
+  testWidgets('completion keeps the running screen on its End step', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 1400);
@@ -233,6 +236,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(session.currentStageIndex, session.stages.length - 1);
+    expect(session.currentStage?.name, 'End');
     expect(session.completionSerial, 1);
     expect(find.text('Workout Complete!'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -265,6 +269,7 @@ void main() {
       'Inter-cycle fuse',
       'Work',
       'Long Break',
+      'End',
     ]);
     final interCycleFuses = session.stages
         .where((entry) => entry.stage.name == 'Inter-cycle fuse')
@@ -272,8 +277,8 @@ void main() {
     expect(interCycleFuses, hasLength(3));
     expect(interCycleFuses.last.stage.durationSeconds, 12);
     expect(interCycleFuses.last.stage.sound, 'fuses/teevea.wav');
-    expect(session.stages.last.stage.name, 'Long Break');
-    expect(engine.completionCue, pomodoro.completionCue);
+    expect(session.stages.last.stage.name, 'End');
+    expect(session.stages.last.stage.sound, pomodoro.completionCue);
   });
 
   test('Cyclock foreground colors contrast with their backgrounds', () {
@@ -432,7 +437,6 @@ class FakeCyclockTimerEngine implements CyclockTimerEngine {
   bool isPaused = false;
 
   List<TimerStage> initializedStages = const [];
-  String? completionCue;
   bool disposed = false;
 
   @override
@@ -447,13 +451,8 @@ class FakeCyclockTimerEngine implements CyclockTimerEngine {
   Function(bool isRunning, bool isPaused)? onRunningStateChanged;
 
   @override
-  void initialize(
-    List<TimerStage> stages, {
-    required String completionCue,
-    String cyclockName = 'Cyclock',
-  }) {
+  void initialize(List<TimerStage> stages, {String cyclockName = 'Cyclock'}) {
     initializedStages = stages;
-    this.completionCue = completionCue;
     remainingSeconds = stages.isEmpty ? 0 : stages.first.durationSeconds;
   }
 

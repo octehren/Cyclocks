@@ -22,30 +22,26 @@ void main() {
         engine.dispose();
         await notifications.close();
       });
-      engine.initialize(
-        const [
-          TimerStage(
-            id: 1,
-            cycleId: 1,
-            orderIndex: 0,
-            name: 'Warm up',
-            durationSeconds: 30,
-            color: 'red',
-            sound: '',
-          ),
-          TimerStage(
-            id: 2,
-            cycleId: 1,
-            orderIndex: 1,
-            name: 'Focus',
-            durationSeconds: 30,
-            color: 'blue',
-            sound: '',
-          ),
-        ],
-        completionCue: 'completion_cues/longbell.wav',
-        cyclockName: 'Writing',
-      );
+      engine.initialize(const [
+        TimerStage(
+          id: 1,
+          cycleId: 1,
+          orderIndex: 0,
+          name: 'Warm up',
+          durationSeconds: 30,
+          color: 'red',
+          sound: '',
+        ),
+        TimerStage(
+          id: 2,
+          cycleId: 1,
+          orderIndex: 1,
+          name: 'Focus',
+          durationSeconds: 30,
+          color: 'blue',
+          sound: '',
+        ),
+      ], cyclockName: 'Writing');
 
       engine.start();
       await Future<void>.delayed(Duration.zero);
@@ -65,7 +61,7 @@ void main() {
     },
   );
 
-  test('plays the mandatory completion cue exactly once at the end', () async {
+  test('plays each stage cue exactly once, including the End step', () async {
     final notifications = _FakeCyclockNotifications();
     final audio = _FakeAudioPlayer();
     final engine = TimerEngine(
@@ -85,15 +81,27 @@ void main() {
         name: 'Final timer',
         durationSeconds: 1,
         color: 'blue',
-        sound: '',
+        sound: 'timers/ding_bellboy.wav',
       ),
-    ], completionCue: 'completion_cues/longbell.wav');
+      TimerStage(
+        id: -1,
+        cycleId: -1,
+        orderIndex: 1,
+        name: 'End',
+        durationSeconds: 0,
+        color: 'black',
+        sound: 'completion_cues/longbell.wav',
+      ),
+    ]);
 
     engine.start();
     await Future<void>.delayed(const Duration(milliseconds: 1100));
 
-    expect(audio.playCalls, ['completion_cues/longbell.wav']);
-    expect(audio.loopValues, [false]);
+    expect(audio.playCalls, [
+      'timers/ding_bellboy.wav',
+      'completion_cues/longbell.wav',
+    ]);
+    expect(audio.loopValues, [false, false]);
     expect(engine.isRunning, isFalse);
   });
 }

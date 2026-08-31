@@ -136,6 +136,21 @@ class CyclockSessionController extends ChangeNotifier {
       }
     }
 
+    flattened.add(
+      CyclockSessionStage(
+        stage: TimerStage(
+          id: syntheticStageId,
+          cycleId: -1,
+          orderIndex: flattened.length,
+          name: l10n.end,
+          durationSeconds: 0,
+          color: 'black',
+          sound: cyclock.completionCue,
+        ),
+        cycleColor: 'black',
+      ),
+    );
+
     if (generation != _loadGeneration) return;
 
     _timerEngine?.dispose();
@@ -158,7 +173,6 @@ class CyclockSessionController extends ChangeNotifier {
 
     engine.initialize(
       flattened.map((entry) => entry.stage).toList(growable: false),
-      completionCue: cyclock.completionCue,
       cyclockName: cyclock.name,
     );
     _attachEngineCallbacks(engine);

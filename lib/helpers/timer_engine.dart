@@ -35,11 +35,7 @@ abstract interface class CyclockTimerEngine {
   set onCycleComplete(Function()? callback);
   set onRunningStateChanged(Function(bool isRunning, bool isPaused)? callback);
 
-  void initialize(
-    List<TimerStage> stages, {
-    required String completionCue,
-    String cyclockName = 'Cyclock',
-  });
+  void initialize(List<TimerStage> stages, {String cyclockName = 'Cyclock'});
   void start();
   void pause();
   void resume();
@@ -86,7 +82,6 @@ class TimerEngine implements CyclockTimerEngine, CyclockTimerEngineLocalizer {
   bool _isPaused = false;
   DateTime? _stageEndTime;
   String _cyclockName = 'Cyclock';
-  String _completionCue = 'completion_cues/longbell.wav';
   AppLocalizations _localizations = englishLocalizations;
 
   @override
@@ -113,14 +108,9 @@ class TimerEngine implements CyclockTimerEngine, CyclockTimerEngineLocalizer {
   bool get isPaused => _isPaused;
 
   @override
-  void initialize(
-    List<TimerStage> stages, {
-    required String completionCue,
-    String cyclockName = 'Cyclock',
-  }) {
+  void initialize(List<TimerStage> stages, {String cyclockName = 'Cyclock'}) {
     _stages = stages;
     _cyclockName = cyclockName;
-    _completionCue = completionCue;
     _currentCycle = 0;
     _currentStageIndex = 0;
     _isRunning = false;
@@ -201,6 +191,16 @@ class TimerEngine implements CyclockTimerEngine, CyclockTimerEngineLocalizer {
   void _startTicker() {
     // Calculate when this specific stage should end based on NOW + Remaining
     _stageEndTime = DateTime.now().add(Duration(seconds: _remainingSeconds));
+
+    // Synthetic cue-only steps, such as End, have no countdown. They still
+    // enter the normal stage path and play their cue once, then complete
+    // immediately without stopping that newly started one-shot sound.
+    if (_remainingSeconds <= 0) {
+      onStageComplete?.call(_currentStageIndex);
+      _currentStageIndex++;
+      _handleStageTransition();
+      return;
+    }
 
     // SCHEDULE NOTIFICATION
     _runNotificationTask(_scheduleStageEndNotification(_remainingSeconds));
@@ -361,23 +361,11 @@ class TimerEngine implements CyclockTimerEngine, CyclockTimerEngineLocalizer {
     _isRunning = false;
     _isPaused = false;
     _stageEndTime = null;
-    unawaited(_playCompletionCue());
     _runWakelockTask(_wakeLock.disable());
     _notifyRunningStateChanged();
     _runNotificationTask(_notifications.cancelStageEnd());
     _runNotificationTask(_notifications.stopActiveCyclock());
     onAllCyclesComplete?.call();
-  }
-
-  Future<void> _playCompletionCue() async {
-    final sound = SoundHelper.getByAssetPath(_completionCue);
-    if (sound == null || sound.type != SoundType.completion) return;
-
-    try {
-      await _audioPlayer.playSound(sound.assetPath, loop: false);
-    } catch (error) {
-      debugPrint('Error playing completion cue: $error');
-    }
   }
 
   @override

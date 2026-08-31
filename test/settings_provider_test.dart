@@ -40,6 +40,28 @@ void main() {
     },
   );
 
+  test('resolves Brazilian Portuguese and Latin American Spanish', () async {
+    final brazilianSettings = SettingsProvider(
+      database: database,
+      deviceLocales: const [Locale('pt', 'BR')],
+    );
+    addTearDown(brazilianSettings.dispose);
+    await brazilianSettings.initialize();
+
+    expect(brazilianSettings.language, 'pt_BR');
+    expect(brazilianSettings.locale, const Locale('pt', 'BR'));
+
+    final latinAmericanSettings = SettingsProvider(
+      database: database,
+      deviceLocales: const [Locale('es', 'MX')],
+    );
+    addTearDown(latinAmericanSettings.dispose);
+    await latinAmericanSettings.initialize();
+
+    expect(latinAmericanSettings.language, 'es_419');
+    expect(latinAmericanSettings.locale, const Locale('es', '419'));
+  });
+
   test(
     'falls back to English when no supported device language exists',
     () async {
@@ -63,12 +85,13 @@ void main() {
     addTearDown(settings.dispose);
     await settings.initialize();
 
-    await settings.setLanguage('de');
+    await settings.setLanguage('pt_BR');
     await settings.toggleDarkMode(false);
 
-    expect(await database.appSettingsDao.getLanguagePreference(), 'de');
+    expect(await database.appSettingsDao.getLanguagePreference(), 'pt_BR');
     expect(await database.appSettingsDao.getDarkModePreference(), isFalse);
-    expect(settings.language, 'de');
+    expect(settings.language, 'pt_BR');
+    expect(settings.locale, const Locale('pt', 'BR'));
     expect(settings.themeMode, ThemeMode.light);
     expect(settings.followsDeviceLanguage, isFalse);
     expect(settings.followsDeviceTheme, isFalse);

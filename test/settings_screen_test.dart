@@ -293,18 +293,32 @@ void main() {
 
     await tester.tap(find.text('Language'));
     await tester.pumpAndSettle();
-    expect(find.text('Portuguese'), findsOneWidget);
-    expect(find.text('French'), findsOneWidget);
-    expect(find.text('German'), findsOneWidget);
-    expect(find.text('Hungarian'), findsOneWidget);
-    expect(find.text('Mandarin Chinese'), findsOneWidget);
+    for (final entry in SettingsProvider.nativeLanguageNames.entries) {
+      final tile = tester.widget<ListTile>(
+        find.byKey(Key('languageOption_${entry.key}')),
+      );
+      expect((tile.title! as Text).data, entry.value);
+    }
 
-    await tester.tap(find.text('Hungarian'));
+    await tester.tap(find.byKey(const Key('languageOption_hu')));
     await tester.pumpAndSettle();
 
     expect(find.text('Beállítások'), findsOneWidget);
     expect(find.text('Alkalmazásbeállítások'), findsOneWidget);
     expect(await database.appSettingsDao.getLanguagePreference(), 'hu');
+
+    await tester.tap(find.text('Nyelv'));
+    await tester.pumpAndSettle();
+    for (final entry in const <String, String>{
+      'en': 'English',
+      'pt_BR': 'Português (Brasil)',
+      'es_419': 'Español (Latinoamérica)',
+    }.entries) {
+      final tile = tester.widget<ListTile>(
+        find.byKey(Key('languageOption_${entry.key}')),
+      );
+      expect((tile.title! as Text).data, entry.value);
+    }
   });
 
   testWidgets('General settings export and import Cyclock backup files', (

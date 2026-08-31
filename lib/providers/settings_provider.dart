@@ -16,11 +16,60 @@ class SettingsProvider with ChangeNotifier, WidgetsBindingObserver {
   static const supportedLanguageCodes = <String>{
     'en',
     'es',
+    'es_419',
     'pt',
+    'pt_BR',
     'fr',
     'de',
     'hu',
     'zh',
+  };
+
+  static const nativeLanguageNames = <String, String>{
+    'en': 'English',
+    'es': 'Español (España)',
+    'es_419': 'Español (Latinoamérica)',
+    'pt': 'Português (Portugal)',
+    'pt_BR': 'Português (Brasil)',
+    'fr': 'Français',
+    'de': 'Deutsch',
+    'hu': 'Magyar',
+    'zh': '中文（普通话）',
+  };
+
+  static const _localesByLanguage = <String, Locale>{
+    'en': Locale('en'),
+    'es': Locale('es'),
+    'es_419': Locale('es', '419'),
+    'pt': Locale('pt'),
+    'pt_BR': Locale('pt', 'BR'),
+    'fr': Locale('fr'),
+    'de': Locale('de'),
+    'hu': Locale('hu'),
+    'zh': Locale('zh'),
+  };
+
+  static const _latinAmericanSpanishRegions = <String>{
+    '419',
+    'AR',
+    'BO',
+    'CL',
+    'CO',
+    'CR',
+    'CU',
+    'DO',
+    'EC',
+    'SV',
+    'GT',
+    'HN',
+    'MX',
+    'NI',
+    'PA',
+    'PY',
+    'PE',
+    'PR',
+    'UY',
+    'VE',
   };
 
   final AppDatabase _database;
@@ -38,7 +87,7 @@ class SettingsProvider with ChangeNotifier, WidgetsBindingObserver {
     null => ThemeMode.system,
   };
   String get language => _languagePreference ?? _deviceLanguage;
-  Locale get locale => Locale(language);
+  Locale get locale => _localesByLanguage[language] ?? const Locale('en');
   bool get followsDeviceTheme => _darkModePreference == null;
   bool get followsDeviceLanguage => _languagePreference == null;
 
@@ -121,10 +170,20 @@ class SettingsProvider with ChangeNotifier, WidgetsBindingObserver {
 
   static String resolveDeviceLanguage(Iterable<Locale> locales) {
     for (final locale in locales) {
+      final region = locale.countryCode?.toUpperCase();
+      if (locale.languageCode == 'pt' && region == 'BR') return 'pt_BR';
+      if (locale.languageCode == 'es' &&
+          region != null &&
+          _latinAmericanSpanishRegions.contains(region)) {
+        return 'es_419';
+      }
       if (supportedLanguageCodes.contains(locale.languageCode)) {
         return locale.languageCode;
       }
     }
     return 'en';
   }
+
+  static String nativeLanguageName(String languageCode) =>
+      nativeLanguageNames[languageCode] ?? nativeLanguageNames['en']!;
 }

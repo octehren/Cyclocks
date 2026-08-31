@@ -299,7 +299,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get completionCueHelp =>
-      'Kötelező; az utolsó időzítő után egyszer szólal meg.';
+      'Kötelező; hozzáadja a záró Vége szakaszt, és annak kezdetekor egyszer szólal meg.';
 
   @override
   String get previewCompletionCue => 'Befejező hang meghallgatása';
@@ -347,7 +347,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'Az utolsó ciklusban a befejező hang e felkészülés után szólal meg.';
+      'Az utolsó ciklusban a Vége szakasz követi ezt a felkészülést.';
 
   @override
   String get task => 'Feladat';
@@ -557,7 +557,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Minden cyclockhoz tartozik egy kötelező befejező hang, egy választható kezdő felkészülés és egy vagy több időzítőket tartalmazó ciklus. Minden időzítő saját kezdőhangot használhat.';
+      'Minden cyclockhoz tartozik egy kötelező záró Vége szakasz, egy választható kezdő felkészülés és egy vagy több időzítőket tartalmazó ciklus. Minden időzítő saját kezdőhangot használhat.';
 
   @override
   String get fuseTimer => 'Felkészülési időzítő';
@@ -578,7 +578,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Minden időzítősorozat egy-tíz alkalommal ismételhető. A kötelező befejező hang az összes ciklus és ismétlés után egyszer szólal meg.';
+      'Minden időzítősorozat egy-tíz alkalommal ismételhető. A kötelező Vége szakasz az utolsó ciklust követi, és egyszer szólaltatja meg a hangját.';
 
   @override
   String get runningCyclocks => 'Futó Cyclockok';
@@ -644,6 +644,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => 'Ciklusok közti felkészülés';
+
+  @override
+  String get end => 'Vége';
 
   @override
   String get nextStageStarting => 'A következő szakasz indul';

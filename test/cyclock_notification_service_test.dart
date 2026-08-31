@@ -114,6 +114,16 @@ void main() {
       expect(windowsImage.altText, 'Cyclocks');
       expect(windowsImage.placement, WindowsImagePlacement.appLogoOverride);
     });
+
+    test('keeps Android exact-alert details silent without changing iOS', () {
+      final details = stageEndNotificationDetails();
+
+      expect(details.android?.channelId, stageEndNotificationChannelId);
+      expect(details.android?.playSound, isFalse);
+      expect(details.android?.importance, Importance.max);
+      expect(details.iOS?.presentSound, isTrue);
+      expect(details.iOS?.presentAlert, isTrue);
+    });
   });
 
   test('macOS posts once per allowed Cyclock step transition', () async {

@@ -300,7 +300,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get completionCueHelp =>
-      'Obligatoire ; joué une fois après le dernier minuteur.';
+      'Obligatoire ; ajoute l’étape finale Fin et joue le signal une fois au début de cette étape.';
 
   @override
   String get previewCompletionCue => 'Écouter le signal de fin';
@@ -349,7 +349,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'Dans le dernier cycle, le signal de fin est joué après ce décompte.';
+      'Dans le dernier cycle, l’étape Fin suit ce décompte.';
 
   @override
   String get task => 'Tâche';
@@ -560,7 +560,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Chaque cyclock comporte un signal de fin obligatoire, un décompte initial facultatif et un ou plusieurs cycles contenant des minuteurs. Chaque minuteur peut utiliser son propre signal de départ.';
+      'Chaque cyclock comporte une étape finale Fin obligatoire, un décompte initial facultatif et un ou plusieurs cycles contenant des minuteurs. Chaque minuteur peut utiliser son propre signal de départ.';
 
   @override
   String get fuseTimer => 'Minuteur de décompte';
@@ -581,7 +581,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Faites répéter chaque séquence de une à dix fois. Le signal de fin obligatoire est joué une fois après tous les cycles et répétitions.';
+      'Faites répéter chaque séquence de une à dix fois. L’étape Fin obligatoire suit le dernier cycle et joue son signal une fois.';
 
   @override
   String get runningCyclocks => 'Cyclocks en cours';
@@ -649,6 +649,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get interCycleFuseStage => 'Décompte entre cycles';
 
   @override
+  String get end => 'Fin';
+
+  @override
   String get nextStageStarting => 'Début de la prochaine étape';
 
   @override
@@ -683,7 +686,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get openNotification => 'Ouvrir la notification';
+  String get openNotification => 'Ouvrir notification';
 
   @override
   String get timerFinished => 'Minuteur terminé';

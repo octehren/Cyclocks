@@ -294,7 +294,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get completionCue => '完成提示音 *';
 
   @override
-  String get completionCueHelp => '必选；在最后一个计时器结束后播放一次。';
+  String get completionCueHelp => '必选；添加最终的“结束”阶段，并在该阶段开始时播放一次。';
 
   @override
   String get previewCompletionCue => '试听完成提示音';
@@ -340,7 +340,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playFuseAfterFinalLoop => '最后一次重复后也播放';
 
   @override
-  String get playFuseAfterFinalLoopHelp => '在最终循环中，完成提示音会在此预备音之后播放。';
+  String get playFuseAfterFinalLoopHelp => '在最终循环中，“结束”阶段会紧随此预备音。';
 
   @override
   String get task => '任务';
@@ -546,7 +546,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      '每个 cyclock 都有必选的完成提示音、可选的起始预备倒计时，以及一个或多个包含计时器的循环。每个计时器都可使用自己的开始提示音。';
+      '每个 cyclock 都有必选的最终“结束”阶段、可选的起始预备倒计时，以及一个或多个包含计时器的循环。每个计时器都可使用自己的开始提示音。';
 
   @override
   String get fuseTimer => '预备倒计时';
@@ -565,7 +565,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cycles => '循环';
 
   @override
-  String get cyclesDescription => '每个计时器序列可重复一到十次。所有循环和重复完成后，必选的完成提示音播放一次。';
+  String get cyclesDescription => '每个计时器序列可重复一到十次。必选的“结束”阶段紧随最终循环，并播放一次提示音。';
 
   @override
   String get runningCyclocks => '运行中的 Cyclock';
@@ -630,6 +630,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => '循环间预备倒计时';
+
+  @override
+  String get end => '结束';
 
   @override
   String get nextStageStarting => '下一阶段即将开始';

@@ -299,7 +299,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get completionCueHelp =>
-      'Obligatoria; suena una vez tras el último temporizador.';
+      'Obligatoria; añade la etapa final Fin y suena una vez al comenzar esa etapa.';
 
   @override
   String get previewCompletionCue => 'Previsualizar señal de finalización';
@@ -349,7 +349,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'En el ciclo final, la señal de finalización suena después de esta cuenta previa.';
+      'En el ciclo final, la etapa Fin sigue a esta cuenta previa.';
 
   @override
   String get task => 'Tarea';
@@ -560,7 +560,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Cada cyclock tiene una señal de finalización obligatoria, una cuenta previa inicial opcional y uno o más ciclos con temporizadores. Cada temporizador puede usar su propia señal inicial.';
+      'Cada cyclock tiene una etapa final Fin obligatoria, una cuenta previa inicial opcional y uno o más ciclos con temporizadores. Cada temporizador puede usar su propia señal inicial.';
 
   @override
   String get fuseTimer => 'Temporizador de cuenta previa';
@@ -581,7 +581,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Configura cada secuencia para que se repita de una a diez veces. La señal de finalización obligatoria suena una vez al terminar todos los ciclos y repeticiones.';
+      'Configura cada secuencia para que se repita de una a diez veces. La etapa Fin obligatoria sigue al ciclo final y reproduce su señal una vez.';
 
   @override
   String get runningCyclocks => 'Cyclocks en ejecución';
@@ -647,6 +647,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => 'Cuenta previa entre ciclos';
+
+  @override
+  String get end => 'Fin';
 
   @override
   String get nextStageStarting => 'Comienza la siguiente etapa';
@@ -782,4 +785,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get soundVictoryFanfare => 'Fanfarria de victoria';
+}
+
+/// The translations for Spanish Castilian, as used in Latin America and the Caribbean (`es_419`).
+class AppLocalizationsEs419 extends AppLocalizationsEs {
+  AppLocalizationsEs419() : super('es_419');
 }

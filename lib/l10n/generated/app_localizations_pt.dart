@@ -299,7 +299,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get completionCueHelp =>
-      'Obrigatório; toca uma vez após o último temporizador.';
+      'Obrigatório; adiciona a etapa final Fim e toca uma vez quando essa etapa começa.';
 
   @override
   String get previewCompletionCue => 'Ouvir sinal de conclusão';
@@ -347,7 +347,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'No ciclo final, o sinal de conclusão toca após esta contagem.';
+      'No ciclo final, a etapa Fim segue esta contagem.';
 
   @override
   String get task => 'Tarefa';
@@ -558,7 +558,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Cada cyclock tem um sinal de conclusão obrigatório, uma contagem inicial opcional e um ou mais ciclos com temporizadores. Cada temporizador pode usar o seu próprio sinal inicial.';
+      'Cada cyclock tem uma etapa final Fim obrigatória, uma contagem inicial opcional e um ou mais ciclos com temporizadores. Cada temporizador pode usar o seu próprio sinal inicial.';
 
   @override
   String get fuseTimer => 'Temporizador de contagem inicial';
@@ -579,7 +579,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Defina cada sequência para repetir entre uma e dez vezes. O sinal de conclusão obrigatório toca uma vez depois de terminarem todos os ciclos e repetições.';
+      'Defina cada sequência para repetir entre uma e dez vezes. A etapa Fim obrigatória segue o ciclo final e toca o seu sinal uma vez.';
 
   @override
   String get runningCyclocks => 'Cyclocks em execução';
@@ -645,6 +645,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => 'Contagem entre ciclos';
+
+  @override
+  String get end => 'Fim';
 
   @override
   String get nextStageStarting => 'A próxima etapa vai começar';
@@ -781,4 +784,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get soundVictoryFanfare => 'Fanfarra da vitória';
+}
+
+/// The translations for Portuguese, as used in Brazil (`pt_BR`).
+class AppLocalizationsPtBr extends AppLocalizationsPt {
+  AppLocalizationsPtBr() : super('pt_BR');
 }

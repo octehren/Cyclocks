@@ -298,7 +298,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completionCue => 'Completion cue *';
 
   @override
-  String get completionCueHelp => 'Required; plays once after the final timer.';
+  String get completionCueHelp =>
+      'Required; adds the final End step and plays once when that step begins.';
 
   @override
   String get previewCompletionCue => 'Preview completion cue';
@@ -346,7 +347,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'On the final cycle, the completion cue plays after this fuse.';
+      'On the final cycle, the End step follows this fuse.';
 
   @override
   String get task => 'Task';
@@ -555,7 +556,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Each cyclock has a required completion cue, an optional starting fuse, and one or more cycles containing timers. Every timer can use its own starting cue.';
+      'Each cyclock has a required final End step, an optional starting fuse, and one or more cycles containing timers. Every timer can use its own starting cue.';
 
   @override
   String get fuseTimer => 'Fuse Timer';
@@ -576,7 +577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Set each timer sequence to repeat from one to ten times. The mandatory completion cue plays once after every cycle and loop is done.';
+      'Set each timer sequence to repeat from one to ten times. The required End step follows the final cycle and plays its cue once.';
 
   @override
   String get runningCyclocks => 'Running Cyclocks';
@@ -642,6 +643,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => 'Inter-cycle fuse';
+
+  @override
+  String get end => 'End';
 
   @override
   String get nextStageStarting => 'Next stage starting';

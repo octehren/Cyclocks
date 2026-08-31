@@ -178,7 +178,9 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
           child: ListTile(
             leading: const Icon(Icons.language),
             title: Text(l10n.language),
-            subtitle: Text(_languageName(l10n, widget.settings.language)),
+            subtitle: Text(
+              SettingsProvider.nativeLanguageName(widget.settings.language),
+            ),
             trailing: const Icon(Icons.arrow_forward_ios),
             onTap: () => _showLanguageDialog(context),
           ),
@@ -371,7 +373,8 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
             children: SettingsProvider.supportedLanguageCodes
                 .map(
                   (code) => ListTile(
-                    title: Text(_languageName(l10n, code)),
+                    key: Key('languageOption_$code'),
+                    title: Text(SettingsProvider.nativeLanguageName(code)),
                     leading: Icon(
                       code == widget.settings.language
                           ? Icons.check
@@ -389,16 +392,6 @@ class _GeneralSettingsState extends State<_GeneralSettings> {
       ),
     );
   }
-
-  String _languageName(AppLocalizations l10n, String code) => switch (code) {
-    'es' => l10n.languageSpanish,
-    'pt' => l10n.languagePortuguese,
-    'fr' => l10n.languageFrench,
-    'de' => l10n.languageGerman,
-    'hu' => l10n.languageHungarian,
-    'zh' => l10n.languageChinese,
-    _ => l10n.languageEnglish,
-  };
 }
 
 class _AndroidPermissionsTab extends StatelessWidget {

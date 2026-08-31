@@ -299,7 +299,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get completionCueHelp =>
-      'Erforderlich; wird nach dem letzten Timer einmal abgespielt.';
+      'Erforderlich; fügt die letzte Etappe Ende hinzu und spielt den Ton beim Start dieser Etappe einmal ab.';
 
   @override
   String get previewCompletionCue => 'Abschlusston vorhören';
@@ -348,7 +348,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get playFuseAfterFinalLoopHelp =>
-      'Im letzten Zyklus wird der Abschlusston nach diesem Vorlauf abgespielt.';
+      'Im letzten Zyklus folgt die Etappe Ende auf diesen Vorlauf.';
 
   @override
   String get task => 'Aufgabe';
@@ -558,7 +558,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cyclockStructureDescription =>
-      'Jeder Cyclock hat einen erforderlichen Abschlusston, einen optionalen Startvorlauf und mindestens einen Zyklus mit Timern. Jeder Timer kann sein eigenes Startsignal verwenden.';
+      'Jeder Cyclock hat eine erforderliche letzte Etappe Ende, einen optionalen Startvorlauf und mindestens einen Zyklus mit Timern. Jeder Timer kann sein eigenes Startsignal verwenden.';
 
   @override
   String get fuseTimer => 'Vorlauftimer';
@@ -579,7 +579,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cyclesDescription =>
-      'Lassen Sie jede Timerfolge ein- bis zehnmal wiederholen. Der erforderliche Abschlusston wird einmal nach allen Zyklen und Wiederholungen abgespielt.';
+      'Lassen Sie jede Timerfolge ein- bis zehnmal wiederholen. Die erforderliche Etappe Ende folgt dem letzten Zyklus und spielt ihren Ton einmal ab.';
 
   @override
   String get runningCyclocks => 'Laufende Cyclocks';
@@ -645,6 +645,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get interCycleFuseStage => 'Vorlauf zwischen Zyklen';
+
+  @override
+  String get end => 'Ende';
 
   @override
   String get nextStageStarting => 'Nächste Etappe beginnt';

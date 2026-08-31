@@ -14,6 +14,7 @@ const int desktopCyclockStepNotificationId = 1002;
 const String cyclockSmallIconResource = 'small_icon';
 const String activeCyclockNotificationChannelId =
     'active_cyclock_status_channel';
+const String stageEndNotificationChannelId = 'cyclock_timer_alerts_silent_v2';
 const String pauseCyclockActionId = 'pause_cyclock';
 const String resumeCyclockActionId = 'resume_cyclock';
 
@@ -80,6 +81,35 @@ NotificationDetails desktopCyclockNotificationDetails() {
           placement: WindowsImagePlacement.appLogoOverride,
         ),
       ],
+    ),
+  );
+}
+
+NotificationDetails stageEndNotificationDetails({
+  AppLocalizations? localizations,
+}) {
+  final l10n = localizations ?? englishLocalizations;
+  return NotificationDetails(
+    android: AndroidNotificationDetails(
+      stageEndNotificationChannelId,
+      l10n.timerAlerts,
+      channelDescription: l10n.timerAlertsDescription,
+      icon: cyclockSmallIconResource,
+      importance: Importance.max,
+      priority: Priority.high,
+      // TimerEngine plays the selected cue. Keeping this exact notification
+      // silent prevents Android from adding its channel sound at the same
+      // transition. A new channel ID is required because channel sound is an
+      // immutable Android setting.
+      playSound: false,
+    ),
+    // iOS keeps its existing scheduled-alert sound because background Dart
+    // execution is not guaranteed there. The reported duplicate is Android-
+    // specific.
+    iOS: const DarwinNotificationDetails(
+      presentSound: true,
+      presentAlert: true,
+      presentBanner: true,
     ),
   );
 }
@@ -208,7 +238,7 @@ class CyclockNotificationService
 
     try {
       final initialized = await _plugin.initialize(
-        settings,
+        settings: settings,
         onDidReceiveNotificationResponse: _forwardNotificationAction,
         onDidReceiveBackgroundNotificationResponse:
             cyclockNotificationActionBackground,
@@ -285,9 +315,9 @@ class CyclockNotificationService
     );
 
     await _androidPlugin?.startForegroundService(
-      activeCyclockNotificationId,
-      cyclockName,
-      '$stageName · $status · ${_localizations.timeRemaining(time)}',
+      id: activeCyclockNotificationId,
+      title: cyclockName,
+      body: '$stageName · $status · ${_localizations.timeRemaining(time)}',
       notificationDetails: details,
       payload: 'active_cyclock',
       startType: AndroidServiceStartType.startNotSticky,
@@ -306,13 +336,13 @@ class CyclockNotificationService
   Future<void> stopActiveCyclock() async {
     if (_isAndroid) {
       await _androidPlugin?.stopForegroundService();
-      await _plugin.cancel(activeCyclockNotificationId);
+      await _plugin.cancel(id: activeCyclockNotificationId);
       return;
     }
 
     if (_isDesktop) {
       _lastDesktopStepKey = null;
-      await _plugin.cancel(desktopCyclockStepNotificationId);
+      await _plugin.cancel(id: desktopCyclockStepNotificationId);
     }
   }
 
@@ -326,25 +356,14 @@ class CyclockNotificationService
     if (_isDesktop || secondsFromNow <= 0) return;
 
     await _plugin.zonedSchedule(
-      cyclockStageEndNotificationId,
-      _localizations.timerFinished,
-      nextUp,
-      tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          'cyclock_timer_channel',
-          _localizations.timerAlerts,
-          channelDescription: _localizations.timerAlertsDescription,
-          icon: cyclockSmallIconResource,
-          importance: Importance.max,
-          priority: Priority.high,
-          playSound: true,
-        ),
-        iOS: DarwinNotificationDetails(
-          presentSound: true,
-          presentAlert: true,
-          presentBanner: true,
-        ),
+      id: cyclockStageEndNotificationId,
+      title: _localizations.timerFinished,
+      body: nextUp,
+      scheduledDate: tz.TZDateTime.now(
+        tz.local,
+      ).add(Duration(seconds: secondsFromNow)),
+      notificationDetails: stageEndNotificationDetails(
+        localizations: _localizations,
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
@@ -352,7 +371,7 @@ class CyclockNotificationService
 
   @override
   Future<void> cancelStageEnd() {
-    return _plugin.cancel(cyclockStageEndNotificationId);
+    return _plugin.cancel(id: cyclockStageEndNotificationId);
   }
 
   Future<bool> areAndroidNotificationsEnabled() async {
@@ -418,15 +437,15 @@ class CyclockNotificationService
     }
 
     await _plugin.show(
-      desktopCyclockStepNotificationId,
-      cyclockName,
-      desktopCyclockNotificationBody(
+      id: desktopCyclockStepNotificationId,
+      title: cyclockName,
+      body: desktopCyclockNotificationBody(
         stageName: stageName,
         stageIndex: stageIndex,
         stageCount: stageCount,
         localizations: _localizations,
       ),
-      desktopCyclockNotificationDetails(),
+      notificationDetails: desktopCyclockNotificationDetails(),
       payload: 'active_cyclock_step',
     );
     _lastDesktopStepKey = stepKey;

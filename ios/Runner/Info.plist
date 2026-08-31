@@ -16,7 +16,9 @@
 	<array>
 		<string>en</string>
 		<string>es</string>
+		<string>es-419</string>
 		<string>pt</string>
+		<string>pt-BR</string>
 		<string>fr</string>
 		<string>de</string>
 		<string>hu</string>

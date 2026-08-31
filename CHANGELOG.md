@@ -1,5 +1,13 @@
 # Changelog
 
+## Single Android cues, End step, and regional languages — 2026-08-31 20:53
+
+Android exact stage alerts now stay visually precise without adding a second
+notification-channel sound over the selected timer cue. Completion cues are
+represented by a final zero-duration End step, and the language picker adds
+Brazilian Portuguese and Latin American Spanish while always showing every
+language in its native form.
+
 ## MIT licensing and sound attribution — 2026-08-31 20:16
 
 Cyclocks is now distributed under the MIT License. The README credits every

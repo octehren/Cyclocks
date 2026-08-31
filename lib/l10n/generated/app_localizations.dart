@@ -102,9 +102,11 @@ abstract class AppLocalizations {
     Locale('de'),
     Locale('en'),
     Locale('es'),
+    Locale('es', '419'),
     Locale('fr'),
     Locale('hu'),
     Locale('pt'),
+    Locale('pt', 'BR'),
     Locale('zh'),
   ];
 
@@ -603,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @completionCueHelp.
   ///
   /// In en, this message translates to:
-  /// **'Required; plays once after the final timer.'**
+  /// **'Required; adds the final End step and plays once when that step begins.'**
   String get completionCueHelp;
 
   /// No description provided for @previewCompletionCue.
@@ -687,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @playFuseAfterFinalLoopHelp.
   ///
   /// In en, this message translates to:
-  /// **'On the final cycle, the completion cue plays after this fuse.'**
+  /// **'On the final cycle, the End step follows this fuse.'**
   String get playFuseAfterFinalLoopHelp;
 
   /// No description provided for @task.
@@ -1047,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @cyclockStructureDescription.
   ///
   /// In en, this message translates to:
-  /// **'Each cyclock has a required completion cue, an optional starting fuse, and one or more cycles containing timers. Every timer can use its own starting cue.'**
+  /// **'Each cyclock has a required final End step, an optional starting fuse, and one or more cycles containing timers. Every timer can use its own starting cue.'**
   String get cyclockStructureDescription;
 
   /// No description provided for @fuseTimer.
@@ -1083,7 +1085,7 @@ abstract class AppLocalizations {
   /// No description provided for @cyclesDescription.
   ///
   /// In en, this message translates to:
-  /// **'Set each timer sequence to repeat from one to ten times. The mandatory completion cue plays once after every cycle and loop is done.'**
+  /// **'Set each timer sequence to repeat from one to ten times. The required End step follows the final cycle and plays its cue once.'**
   String get cyclesDescription;
 
   /// No description provided for @runningCyclocks.
@@ -1205,6 +1207,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Inter-cycle fuse'**
   String get interCycleFuseStage;
+
+  /// No description provided for @end.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get end;
 
   /// No description provided for @nextStageStarting.
   ///
@@ -1490,6 +1498,26 @@ class _AppLocalizationsDelegate
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'es':
+      {
+        switch (locale.countryCode) {
+          case '419':
+            return AppLocalizationsEs419();
+        }
+        break;
+      }
+    case 'pt':
+      {
+        switch (locale.countryCode) {
+          case 'BR':
+            return AppLocalizationsPtBr();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'de':
