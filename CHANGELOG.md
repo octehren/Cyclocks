@@ -1,5 +1,14 @@
 # Changelog
 
+## Package refresh and Flatpak layout — 2026-08-31 23:07
+
+Direct dependencies now resolve to their latest compatible releases, obsolete
+SQLite packaging and deprecated API usage have been removed, and Flatpak-only
+support files now live together under `flatpak/` with compatibility links for
+the established root paths. The Android build now uses Gradle 8.14, Android
+Gradle Plugin 8.11.1, and Kotlin 2.2.20 for compatibility with the current
+Flutter toolchain.
+
 ## Single Android cues, End step, and regional languages — 2026-08-31 20:53
 
 Android exact stage alerts now stay visually precise without adding a second

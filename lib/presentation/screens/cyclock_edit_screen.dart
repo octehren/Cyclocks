@@ -475,9 +475,8 @@ class _CyclockEditScreenState extends State<CyclockEditScreen> {
           ],
         ),
         itemCount: _cycles.length,
-        onReorder: (oldIndex, newIndex) {
+        onReorderItem: (oldIndex, newIndex) {
           setState(() {
-            if (oldIndex < newIndex) newIndex -= 1;
             final item = _cycles.removeAt(oldIndex);
             _cycles.insert(newIndex, item);
           });

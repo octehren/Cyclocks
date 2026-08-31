@@ -30,19 +30,11 @@ class FilePickerCyclocksBackupFileGateway implements CyclocksBackupFileGateway {
 
   @override
   Future<Uint8List?> pickBackup({required String dialogTitle}) async {
-    final result = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       dialogTitle: dialogTitle,
       type: FileType.custom,
       allowedExtensions: const ['cyclocks'],
-      allowMultiple: false,
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return null;
-
-    final bytes = result.files.single.bytes;
-    if (bytes == null) {
-      throw StateError('The selected backup file could not be read.');
-    }
-    return bytes;
+    return file?.readAsBytes();
   }
 }

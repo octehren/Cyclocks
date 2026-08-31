@@ -39,20 +39,19 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   drift: ^2.29.0
-  flutter_local_notifications: ^19.5.0 # Send visual timer notifications across supported platforms.
-  sqlite3_flutter_libs: ^0.5.0
+  flutter_local_notifications: ^22.3.0 # Send visual timer notifications across supported platforms.
   path_provider: ^2.1.0
   path: ^1.8.0
-  audioplayers: ^5.0.0
+  audioplayers: ^6.8.1
   circular_countdown_timer: ^0.2.4
   provider: ^6.0.5
   shared_preferences: ^2.2.2
-  file_picker: ^11.0.3
+  file_picker: ^12.1.2
   archive: ^4.0.7
   mobile_scanner: ^7.4.0
   qr_flutter: ^4.1.0
   liquid_progress_indicator_v2: ^0.5.0
-  timezone: ^0.10.0
+  timezone: ^0.11.1
   wakelock_plus: ^1.1.0 # Helps to keep android awake
   flutter_svg: ^2.3.0
 
@@ -65,7 +64,7 @@ dev_dependencies:
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   drift_dev: ^2.29.0
   build_runner: ^2.4.0
   flutter_launcher_icons: ^0.14.4

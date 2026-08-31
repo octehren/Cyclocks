@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 /// Timer cues are alarms rather than media. Android uses this context to route
 /// them through the alarm stream instead of the often-quieter music stream.
-const AudioContext timerAlertAudioContext = AudioContext(
+final AudioContext timerAlertAudioContext = AudioContext(
   android: AudioContextAndroid(
     stayAwake: true,
     contentType: AndroidContentType.sonification,

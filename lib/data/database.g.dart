@@ -5,18 +5,59 @@ part of 'database.dart';
 // ignore_for_file: type=lint
 mixin _$CyclocksDaoMixin on DatabaseAccessor<AppDatabase> {
   $CyclocksTable get cyclocks => attachedDatabase.cyclocks;
+  CyclocksDaoManager get managers => CyclocksDaoManager(this);
 }
+
+class CyclocksDaoManager {
+  final _$CyclocksDaoMixin _db;
+  CyclocksDaoManager(this._db);
+  $$CyclocksTableTableManager get cyclocks =>
+      $$CyclocksTableTableManager(_db.attachedDatabase, _db.cyclocks);
+}
+
 mixin _$CyclesDaoMixin on DatabaseAccessor<AppDatabase> {
   $CyclocksTable get cyclocks => attachedDatabase.cyclocks;
   $CyclesTable get cycles => attachedDatabase.cycles;
+  CyclesDaoManager get managers => CyclesDaoManager(this);
 }
+
+class CyclesDaoManager {
+  final _$CyclesDaoMixin _db;
+  CyclesDaoManager(this._db);
+  $$CyclocksTableTableManager get cyclocks =>
+      $$CyclocksTableTableManager(_db.attachedDatabase, _db.cyclocks);
+  $$CyclesTableTableManager get cycles =>
+      $$CyclesTableTableManager(_db.attachedDatabase, _db.cycles);
+}
+
 mixin _$TimerStagesDaoMixin on DatabaseAccessor<AppDatabase> {
   $CyclocksTable get cyclocks => attachedDatabase.cyclocks;
   $CyclesTable get cycles => attachedDatabase.cycles;
   $TimerStagesTable get timerStages => attachedDatabase.timerStages;
+  TimerStagesDaoManager get managers => TimerStagesDaoManager(this);
 }
+
+class TimerStagesDaoManager {
+  final _$TimerStagesDaoMixin _db;
+  TimerStagesDaoManager(this._db);
+  $$CyclocksTableTableManager get cyclocks =>
+      $$CyclocksTableTableManager(_db.attachedDatabase, _db.cyclocks);
+  $$CyclesTableTableManager get cycles =>
+      $$CyclesTableTableManager(_db.attachedDatabase, _db.cycles);
+  $$TimerStagesTableTableManager get timerStages =>
+      $$TimerStagesTableTableManager(_db.attachedDatabase, _db.timerStages);
+}
+
 mixin _$AppSettingsDaoMixin on DatabaseAccessor<AppDatabase> {
   $AppSettingsTable get appSettings => attachedDatabase.appSettings;
+  AppSettingsDaoManager get managers => AppSettingsDaoManager(this);
+}
+
+class AppSettingsDaoManager {
+  final _$AppSettingsDaoMixin _db;
+  AppSettingsDaoManager(this._db);
+  $$AppSettingsTableTableManager get appSettings =>
+      $$AppSettingsTableTableManager(_db.attachedDatabase, _db.appSettings);
 }
 
 class $CyclocksTable extends Cyclocks with TableInfo<$CyclocksTable, Cyclock> {
@@ -2004,7 +2045,7 @@ final class $$CyclocksTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.cycles,
-    aliasName: $_aliasNameGenerator(db.cyclocks.id, db.cycles.cyclockId),
+    aliasName: 'cyclocks__id__cycles__cyclock_id',
   );
 
   $$CyclesTableProcessedTableManager get cyclesRefs {
@@ -2374,8 +2415,8 @@ final class $$CyclesTableReferences
     extends BaseReferences<_$AppDatabase, $CyclesTable, Cycle> {
   $$CyclesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $CyclocksTable _cyclockIdTable(_$AppDatabase db) => db.cyclocks
-      .createAlias($_aliasNameGenerator(db.cycles.cyclockId, db.cyclocks.id));
+  static $CyclocksTable _cyclockIdTable(_$AppDatabase db) =>
+      db.cyclocks.createAlias('cycles__cyclock_id__cyclocks__id');
 
   $$CyclocksTableProcessedTableManager get cyclockId {
     final $_column = $_itemColumn<int>('cyclock_id')!;
@@ -2394,7 +2435,7 @@ final class $$CyclesTableReferences
   static MultiTypedResultKey<$TimerStagesTable, List<TimerStage>>
   _timerStagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.timerStages,
-    aliasName: $_aliasNameGenerator(db.cycles.id, db.timerStages.cycleId),
+    aliasName: 'cycles__id__timer_stages__cycle_id',
   );
 
   $$TimerStagesTableProcessedTableManager get timerStagesRefs {
@@ -2879,9 +2920,8 @@ final class $$TimerStagesTableReferences
     extends BaseReferences<_$AppDatabase, $TimerStagesTable, TimerStage> {
   $$TimerStagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $CyclesTable _cycleIdTable(_$AppDatabase db) => db.cycles.createAlias(
-    $_aliasNameGenerator(db.timerStages.cycleId, db.cycles.id),
-  );
+  static $CyclesTable _cycleIdTable(_$AppDatabase db) =>
+      db.cycles.createAlias('timer_stages__cycle_id__cycles__id');
 
   $$CyclesTableProcessedTableManager get cycleId {
     final $_column = $_itemColumn<int>('cycle_id')!;
