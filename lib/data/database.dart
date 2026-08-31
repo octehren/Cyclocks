@@ -226,8 +226,18 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(cycles, cycles.fuseAfterLastLoop);
       }
       if (from < 5) {
-        await migrator.addColumn(cyclocks, cyclocks.lastEditedAt);
-        await update(cyclocks).write(
+        final cyclockColumns = await customSelect(
+          'PRAGMA table_info("cyclocks")',
+        ).get();
+        final hasLastEditedAt = cyclockColumns.any(
+          (column) => column.read<String>('name') == 'last_edited_at',
+        );
+        if (!hasLastEditedAt) {
+          await migrator.addColumn(cyclocks, cyclocks.lastEditedAt);
+        }
+        await (update(
+          cyclocks,
+        )..where((row) => row.lastEditedAt.equals(0))).write(
           CyclocksCompanion(
             lastEditedAt: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
           ),

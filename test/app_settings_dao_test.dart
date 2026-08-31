@@ -95,6 +95,62 @@ void main() {
   });
 
   test(
+    'schema version four tolerates an existing edit timestamp column',
+    () async {
+      final database = AppDatabase.namedConstructorForTestingOnly(
+        NativeDatabase.memory(
+          setup: (rawDatabase) {
+            rawDatabase.execute('''
+            CREATE TABLE cyclocks (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL,
+              last_edited_at INTEGER NOT NULL DEFAULT 0,
+              color_palette TEXT NOT NULL,
+              icon TEXT NOT NULL DEFAULT 'timer',
+              completion_cue TEXT NOT NULL
+                DEFAULT 'completion_cues/longbell.wav',
+              repeat_indefinitely INTEGER NOT NULL DEFAULT 0,
+              has_fuse INTEGER NOT NULL DEFAULT 0,
+              fuse_duration INTEGER NOT NULL DEFAULT 10,
+              fuse_sound TEXT NOT NULL DEFAULT 'fuses/fuseburn.wav'
+            )
+          ''');
+            rawDatabase.execute('''
+            CREATE TABLE app_settings (
+              name TEXT NOT NULL PRIMARY KEY,
+              bool_value INTEGER NULL
+            )
+          ''');
+            rawDatabase.execute('''
+            INSERT INTO cyclocks (name, last_edited_at, color_palette)
+            VALUES
+              ('Already timestamped', 123, 'blue'),
+              ('Needs timestamp', 0, 'red')
+          ''');
+            rawDatabase.userVersion = 4;
+          },
+        ),
+      );
+      addTearDown(database.close);
+
+      final migratedCyclocks = await database.cyclocksDao.getAllCyclocks();
+      final alreadyTimestamped = migratedCyclocks.singleWhere(
+        (cyclock) => cyclock.name == 'Already timestamped',
+      );
+      final newlyTimestamped = migratedCyclocks.singleWhere(
+        (cyclock) => cyclock.name == 'Needs timestamp',
+      );
+      expect(alreadyTimestamped.lastEditedAt, 123);
+      expect(newlyTimestamped.lastEditedAt, greaterThan(0));
+
+      final version = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 6);
+    },
+  );
+
+  test(
     'schema version five adds text preferences without losing booleans',
     () async {
       final database = AppDatabase.namedConstructorForTestingOnly(

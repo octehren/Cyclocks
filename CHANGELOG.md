@@ -1,5 +1,11 @@
 # Changelog
 
+## Recover partially upgraded databases — 2026-09-01 00:15
+
+The version-5 Drift migration now recognizes databases that already contain
+the Cyclock edit-timestamp column, avoiding a duplicate-column startup failure.
+Existing timestamps are preserved while legacy zero values are initialized.
+
 ## Package refresh and Flatpak layout — 2026-08-31 23:07
 
 Direct dependencies now resolve to their latest compatible releases, obsolete
