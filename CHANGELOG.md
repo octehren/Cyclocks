@@ -1,5 +1,11 @@
 # Changelog
 
+## MIT licensing and sound attribution — 2026-08-31 20:16
+
+Cyclocks is now distributed under the MIT License. The README credits every
+bundled Freesound source, records its download date and license, and notes that
+the app may use renamed, converted, trimmed, or loudness-normalized versions.
+
 ## Device-aware language and appearance — 2026-08-29 17:59
 
 Cyclocks now localizes its complete interface in English, Spanish, Portuguese,

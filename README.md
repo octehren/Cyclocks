@@ -95,3 +95,41 @@ binary. It requests `sudo` access for the system paths.
     Running Screen (presentation/screens/cyclock_running_screen.dart):
         Added logic to flatten the hierarchical database structure into a linear list of timers for the TimerEngine to execute.
         It calculates the sequence: (Cycle 1 Timers *Cycle 1 Repeat) + (Cycle 2 Timers* Cycle 2 Repeat)...
+
+## CREDITS
+
+The sounds below or their modifications helped to make the app. I deeply thank
+the authors for their work and for contributing to an open ecosystem where
+people can create & contribute globally.
+
+Some sounds were renamed, converted, trimmed, or loudness-normalized for use in
+Cyclocks. They remain under the licenses shown below and are not relicensed
+under Cyclocks' MIT license.
+
+### Downloaded on August 23rd, 2026
+
+- [punch.wav](https://freesound.org/s/104183/) by Ekokubza123 — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [Cash Register](https://freesound.org/s/201159/) by kiddpark — [Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Victory Fanfare (8-Bit Thunder) 4](https://freesound.org/s/843046/) by SilverIllusionist — [Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [bec low bell solo.wav](https://freesound.org/s/554655/) by HMTSCCSound — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [Orthodox church bell ringing_2.Close(Eq).wav](https://freesound.org/s/592873/) by newlocknew — [Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [the bell of my school's church.wav](https://freesound.org/s/636113/) by fonografico — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [tarzan yell sound effect.mp3](https://freesound.org/s/638530/) by llDev — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+### Downloaded on December 3rd, 2025
+
+- [continuous static.wav](https://freesound.org/s/35291/) by Jace — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+### Downloaded on December 1st, 2025
+
+- [Ding Ding Small Bell](https://freesound.org/s/173932/) by JohnsonBrandEditing — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [bell ding 1.wav](https://freesound.org/s/611113/) by 5ro4 — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+### Downloaded on November 27th, 2025
+
+- [Crowing Rooster](https://freesound.org/s/607244/) by D4XX — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [Powerup 10.wav](https://freesound.org/s/523654/) by LilMati — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [Whoosh](https://freesound.org/s/60013/) by qubodup — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [phone beeps](https://freesound.org/s/619709/) by METKIR — [Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Myanmar iron xylophone](https://freesound.org/s/731476/) by ManDaKi — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [fuse_burning_48khz.wav](https://freesound.org/s/45650/) by elonen — [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/)
