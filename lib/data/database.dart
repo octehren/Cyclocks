@@ -206,6 +206,53 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 6;
 
+  Future<bool> _tableExists<T extends Table, D>(TableInfo<T, D> table) async {
+    final match = await customSelect(
+      '''
+        SELECT 1 AS table_exists
+        FROM sqlite_master
+        WHERE type = ? AND name = ?
+        LIMIT 1
+      ''',
+      variables: [
+        Variable<String>('table'),
+        Variable<String>(table.actualTableName),
+      ],
+    ).getSingleOrNull();
+    return match != null;
+  }
+
+  Future<void> _createTableIfMissing<T extends Table, D>(
+    Migrator migrator,
+    TableInfo<T, D> table,
+  ) async {
+    if (!await _tableExists(table)) {
+      await migrator.createTable(table);
+    }
+  }
+
+  Future<void> _addColumnIfMissing<T extends Table, D, C extends Object>(
+    Migrator migrator,
+    TableInfo<T, D> table,
+    GeneratedColumn<C> column,
+  ) async {
+    final match = await customSelect(
+      '''
+        SELECT 1 AS column_exists
+        FROM pragma_table_info(?)
+        WHERE name = ?
+        LIMIT 1
+      ''',
+      variables: [
+        Variable<String>(table.actualTableName),
+        Variable<String>(column.$name),
+      ],
+    ).getSingleOrNull();
+    if (match == null) {
+      await migrator.addColumn(table, column);
+    }
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
@@ -213,28 +260,24 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
-        await migrator.createTable(appSettings);
+        await _createTableIfMissing(migrator, appSettings);
       }
       if (from < 3) {
-        await migrator.addColumn(cyclocks, cyclocks.icon);
-        await migrator.addColumn(cyclocks, cyclocks.completionCue);
-        await migrator.addColumn(cycles, cycles.hasInterCycleFuse);
-        await migrator.addColumn(cycles, cycles.interCycleFuseDuration);
-        await migrator.addColumn(cycles, cycles.interCycleFuseSound);
+        await _addColumnIfMissing(migrator, cyclocks, cyclocks.icon);
+        await _addColumnIfMissing(migrator, cyclocks, cyclocks.completionCue);
+        await _addColumnIfMissing(migrator, cycles, cycles.hasInterCycleFuse);
+        await _addColumnIfMissing(
+          migrator,
+          cycles,
+          cycles.interCycleFuseDuration,
+        );
+        await _addColumnIfMissing(migrator, cycles, cycles.interCycleFuseSound);
       }
       if (from < 4) {
-        await migrator.addColumn(cycles, cycles.fuseAfterLastLoop);
+        await _addColumnIfMissing(migrator, cycles, cycles.fuseAfterLastLoop);
       }
       if (from < 5) {
-        final cyclockColumns = await customSelect(
-          'PRAGMA table_info("cyclocks")',
-        ).get();
-        final hasLastEditedAt = cyclockColumns.any(
-          (column) => column.read<String>('name') == 'last_edited_at',
-        );
-        if (!hasLastEditedAt) {
-          await migrator.addColumn(cyclocks, cyclocks.lastEditedAt);
-        }
+        await _addColumnIfMissing(migrator, cyclocks, cyclocks.lastEditedAt);
         await (update(
           cyclocks,
         )..where((row) => row.lastEditedAt.equals(0))).write(
@@ -243,8 +286,8 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
       }
-      if (from >= 2 && from < 6) {
-        await migrator.addColumn(appSettings, appSettings.textValue);
+      if (from < 6) {
+        await _addColumnIfMissing(migrator, appSettings, appSettings.textValue);
       }
     },
     beforeOpen: (_) async {

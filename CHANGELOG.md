@@ -1,5 +1,11 @@
 # Changelog
 
+## Idempotent legacy schema migrations — 2026-09-01 01:59
+
+All historical Drift table and column additions now inspect the live schema
+before changing it. Databases whose schema is newer than their recorded version
+can finish upgrading without duplicate-table or duplicate-column failures.
+
 ## Recover partially upgraded databases — 2026-09-01 00:15
 
 The version-5 Drift migration now recognizes databases that already contain

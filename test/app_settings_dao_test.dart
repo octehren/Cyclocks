@@ -94,13 +94,11 @@ void main() {
     expect(migratedCyclock.lastEditedAt, greaterThan(0));
   });
 
-  test(
-    'schema version four tolerates an existing edit timestamp column',
-    () async {
-      final database = AppDatabase.namedConstructorForTestingOnly(
-        NativeDatabase.memory(
-          setup: (rawDatabase) {
-            rawDatabase.execute('''
+  test('schema version one tolerates an already-current schema', () async {
+    final database = AppDatabase.namedConstructorForTestingOnly(
+      NativeDatabase.memory(
+        setup: (rawDatabase) {
+          rawDatabase.execute('''
             CREATE TABLE cyclocks (
               id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
               name TEXT NOT NULL,
@@ -115,40 +113,61 @@ void main() {
               fuse_sound TEXT NOT NULL DEFAULT 'fuses/fuseburn.wav'
             )
           ''');
-            rawDatabase.execute('''
-            CREATE TABLE app_settings (
-              name TEXT NOT NULL PRIMARY KEY,
-              bool_value INTEGER NULL
+          rawDatabase.execute('''
+            CREATE TABLE cycles (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              cyclock_id INTEGER NOT NULL REFERENCES cyclocks (id)
+                ON DELETE CASCADE,
+              order_index INTEGER NOT NULL,
+              name TEXT NOT NULL DEFAULT 'Cycle',
+              repeat_count INTEGER NOT NULL DEFAULT 1,
+              background_color TEXT NOT NULL DEFAULT 'blue',
+              has_inter_cycle_fuse INTEGER NOT NULL DEFAULT 0,
+              inter_cycle_fuse_duration INTEGER NOT NULL DEFAULT 10,
+              inter_cycle_fuse_sound TEXT NOT NULL
+                DEFAULT 'fuses/fuseburn.wav',
+              fuse_after_last_loop INTEGER NOT NULL DEFAULT 0
             )
           ''');
-            rawDatabase.execute('''
+          rawDatabase.execute('''
+            CREATE TABLE app_settings (
+              name TEXT NOT NULL PRIMARY KEY,
+              bool_value INTEGER NULL,
+              text_value TEXT NULL
+            )
+          ''');
+          rawDatabase.execute('''
             INSERT INTO cyclocks (name, last_edited_at, color_palette)
             VALUES
               ('Already timestamped', 123, 'blue'),
               ('Needs timestamp', 0, 'red')
           ''');
-            rawDatabase.userVersion = 4;
-          },
-        ),
-      );
-      addTearDown(database.close);
+          rawDatabase.execute('''
+            INSERT INTO app_settings (name, text_value)
+            VALUES ('$languageSetting', 'pt_BR')
+          ''');
+          rawDatabase.userVersion = 1;
+        },
+      ),
+    );
+    addTearDown(database.close);
 
-      final migratedCyclocks = await database.cyclocksDao.getAllCyclocks();
-      final alreadyTimestamped = migratedCyclocks.singleWhere(
-        (cyclock) => cyclock.name == 'Already timestamped',
-      );
-      final newlyTimestamped = migratedCyclocks.singleWhere(
-        (cyclock) => cyclock.name == 'Needs timestamp',
-      );
-      expect(alreadyTimestamped.lastEditedAt, 123);
-      expect(newlyTimestamped.lastEditedAt, greaterThan(0));
+    final migratedCyclocks = await database.cyclocksDao.getAllCyclocks();
+    final alreadyTimestamped = migratedCyclocks.singleWhere(
+      (cyclock) => cyclock.name == 'Already timestamped',
+    );
+    final newlyTimestamped = migratedCyclocks.singleWhere(
+      (cyclock) => cyclock.name == 'Needs timestamp',
+    );
+    expect(alreadyTimestamped.lastEditedAt, 123);
+    expect(newlyTimestamped.lastEditedAt, greaterThan(0));
+    expect(await database.appSettingsDao.getLanguagePreference(), 'pt_BR');
 
-      final version = await database
-          .customSelect('PRAGMA user_version')
-          .getSingle();
-      expect(version.read<int>('user_version'), 6);
-    },
-  );
+    final version = await database
+        .customSelect('PRAGMA user_version')
+        .getSingle();
+    expect(version.read<int>('user_version'), 6);
+  });
 
   test(
     'schema version five adds text preferences without losing booleans',
