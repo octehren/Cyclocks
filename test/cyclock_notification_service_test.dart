@@ -226,6 +226,7 @@ void main() {
       'android/app/proguard-rules.pro',
     ).readAsStringSync();
     final appGradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final androidGradle = _gradleBlock(appGradle, 'android');
 
     expect(keepResources, contains('@drawable/small_icon'));
     expect(keepResources, contains('@drawable/ic_play'));
@@ -235,7 +236,13 @@ void main() {
       proguardRules,
       contains('extends com.google.gson.reflect.TypeToken'),
     );
-    expect(appGradle, contains('"proguard-rules.pro"'));
+    expect(androidGradle, contains('signingConfigs {'));
+    expect(androidGradle, contains('buildTypes {'));
+    expect(
+      androidGradle,
+      contains('signingConfig = signingConfigs.getByName("release")'),
+    );
+    expect(androidGradle, contains('"proguard-rules.pro"'));
   });
 
   test('Android packages a large status icon at every density', () async {
@@ -284,6 +291,25 @@ void main() {
       isTrue,
     );
   });
+}
+
+String _gradleBlock(String source, String name) {
+  final declaration = source.indexOf('$name {');
+  if (declaration == -1) throw StateError('Missing $name Gradle block');
+
+  final openingBrace = source.indexOf('{', declaration);
+  var depth = 0;
+  for (var index = openingBrace; index < source.length; index++) {
+    switch (source[index]) {
+      case '{':
+        depth++;
+      case '}':
+        depth--;
+        if (depth == 0) return source.substring(openingBrace + 1, index);
+    }
+  }
+
+  throw StateError('Unclosed $name Gradle block');
 }
 
 Future<({int width, int height})> _visibleBounds(File icon) async {
