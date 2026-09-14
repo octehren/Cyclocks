@@ -1,5 +1,10 @@
 # Changelog
 
+## Buildable signed Android releases — 2026-09-12 17:32
+
+The Android release signing and ProGuard configuration now remains inside the
+Android Gradle block, allowing signed App Bundles to compile successfully.
+
 ## Idempotent legacy schema migrations — 2026-09-01 01:59
 
 All historical Drift table and column additions now inspect the live schema
